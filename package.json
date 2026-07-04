@@ -5,6 +5,7 @@
   "scripts": {
     "validate-content": "node tools/validate_all_content.mjs",
     "validate-one": "node tools/validate_quiz_csv.mjs",
+    "stamp-voice": "node tools/stamp_voice_paths.mjs",
     "generate-tts": "pwsh -File tools/generate_tts_audio.ps1"
   }
 }

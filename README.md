@@ -4,7 +4,7 @@ Bilingual (English/Korean) 3D educational adventure for children ages 5–11. Bu
 
 Learning unlocks the world — bridges open, gardens bloom, fog clears — with supportive hint → scaffold → explanation feedback.
 
-**Regions:** Sunlit Harbor · Sky Garden · Memory Museum · 37 bilingual lesson gates (Foundations / Explorers / Adventurers) · KO/EN TTS · companion helper abilities
+**Regions:** Sunlit Harbor · Sky Garden · Memory Museum · 37 bilingual lesson gates (Foundations / Explorers / Adventurers) · KO/EN TTS (all bands) · companion helper abilities · slim Web export (~3 MB pck)
 
 ## Quick Start (Local)
 
@@ -29,13 +29,18 @@ godot --headless --path C:\AI_WORK\edu-rpg --scene res://tests/Smoke.tscn
 
 ```powershell
 cd C:\AI_WORK\edu-rpg
+npm run stamp-voice      # fill voice_ko / voice_en paths in CSV packs
 npm run validate-content
-npm run generate-tts
+npm run generate-tts     # 37 gates × KO/EN (Windows SAPI + ffmpeg)
 ```
 
 ## KayKit Assets
 
-Run junction setup once (see [assets/kaykit/README.md](assets/kaykit/README.md)) for Knight player + harbor props.
+Dev: junction setup (see [assets/kaykit/README.md](assets/kaykit/README.md)). **Export:** only `assets/kaykit/shipped/` (7 GLBs) — junction packs excluded from Web/Android builds.
+
+## Accessibility (Phase 5)
+
+Gate choice and Continue buttons use **48px** minimum touch height (`game_ui.gd`).
 
 ## Project Structure
 

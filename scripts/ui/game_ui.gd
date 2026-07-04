@@ -139,6 +139,7 @@ func _build_gate_panel() -> void:
 	vbox.add_child(gate_feedback)
 	gate_continue = Button.new()
 	gate_continue.text = "Continue"
+	gate_continue.custom_minimum_size = Vector2(0, 48)
 	gate_continue.visible = false
 	gate_continue.pressed.connect(_on_continue)
 	vbox.add_child(gate_continue)
@@ -165,6 +166,7 @@ func _populate_choices(gate: LessonGate) -> void:
 	for i in range(gate.choices.size()):
 		var btn := Button.new()
 		btn.add_theme_font_size_override("font_size", 20)
+		btn.custom_minimum_size = Vector2(0, 48)
 		btn.text = gate.choice_text_for_locale(i, LocaleManager.current_locale)
 		var idx := i
 		btn.pressed.connect(func(): _pick_choice(idx))

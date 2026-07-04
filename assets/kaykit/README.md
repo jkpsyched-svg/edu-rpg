@@ -10,3 +10,7 @@ cmd /c mklink /J "C:\AI_WORK\edu-rpg\assets\kaykit\KayKit-Dungeon-Remastered-1.0
 ```
 
 Player uses `Knight.glb`. Harbor/Sky Garden use dungeon props (barrels, banners).
+
+## Shipped assets (export bundle)
+
+Web/Android exports use only `assets/kaykit/shipped/` (7 GLBs). Junction packs above are dev-only and excluded via `export_presets.cfg` `exclude_filter`.

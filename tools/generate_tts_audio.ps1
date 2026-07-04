@@ -44,7 +44,9 @@ function Convert-WavToOgg {
 }
 
 $csvDirs = @(
-    Join-Path $ProjectRoot "content\curriculum\foundations"
+    (Join-Path $ProjectRoot "content\curriculum\foundations")
+    (Join-Path $ProjectRoot "content\curriculum\explorers")
+    (Join-Path $ProjectRoot "content\curriculum\adventurers")
 )
 $gates = @()
 foreach ($dir in $csvDirs) {

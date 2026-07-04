@@ -5,7 +5,7 @@ const GameUI = preload("res://scripts/ui/game_ui.gd")
 const RegionHelpers = preload("res://scripts/regions/region_helpers.gd")
 const AmbientNPC = preload("res://scripts/npc/ambient_npc.gd")
 
-const KAYKIT := "res://assets/kaykit/KayKit-Dungeon-Remastered-1.0-main/addons/kaykit_dungeon_remastered/Assets/gltf/"
+const KAYKIT := "res://assets/kaykit/shipped/"
 
 const GATE_LAYOUT := {
 	"sci_k1_weather_rain_001": {"pos": Vector3(-5, 0, -3), "label": "🌧️ Weather Tower", "color": Color(0.6, 0.75, 0.95)},

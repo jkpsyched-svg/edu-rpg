@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
 const SPEED := 4.5
-const KNIGHT := "res://assets/kaykit/KayKit-Character-Pack-Adventures-1.0-main/addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb"
+const KNIGHT := "res://assets/kaykit/shipped/Knight.glb"
 
 var model: Node3D
 var anim: AnimationPlayer

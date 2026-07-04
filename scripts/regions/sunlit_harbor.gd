@@ -5,7 +5,7 @@ const GameUI = preload("res://scripts/ui/game_ui.gd")
 const RegionHelpers = preload("res://scripts/regions/region_helpers.gd")
 const AmbientNPC = preload("res://scripts/npc/ambient_npc.gd")
 
-const KAYKIT := "res://assets/kaykit/KayKit-Dungeon-Remastered-1.0-main/addons/kaykit_dungeon_remastered/Assets/gltf/"
+const KAYKIT := "res://assets/kaykit/shipped/"
 
 const GATE_LAYOUT := {
 	"math_k1_bridge_001": {"pos": Vector3(-6, 0, -4), "label": "🌉 Bridge Spirit", "color": Color(0.55, 0.82, 0.95)},
