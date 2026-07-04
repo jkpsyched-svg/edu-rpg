@@ -4,8 +4,13 @@
   "type": "module",
   "scripts": {
     "validate-content": "node tools/validate_all_content.mjs",
+    "validate-tts": "node tools/validate_tts.mjs",
     "validate-one": "node tools/validate_quiz_csv.mjs",
     "stamp-voice": "node tools/stamp_voice_paths.mjs",
-    "generate-tts": "pwsh -File tools/generate_tts_audio.ps1"
+    "generate-tts": "pwsh -File tools/generate_tts_audio.ps1",
+    "verify-web": "pwsh -File tools/verify_web_build.ps1",
+    "serve-web": "pwsh -File tools/serve_web.ps1",
+    "export-android": "pwsh -File tools/export_android.ps1",
+    "test-android": "pwsh -File tools/android_device_test.ps1"
   }
 }

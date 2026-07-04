@@ -4,12 +4,16 @@ on:
   push:
     paths:
       - content/**
+      - audio/**
       - tools/validate_quiz_csv.mjs
+      - tools/validate_tts.mjs
       - package.json
   pull_request:
     paths:
       - content/**
+      - audio/**
       - tools/validate_quiz_csv.mjs
+      - tools/validate_tts.mjs
   workflow_dispatch:
 
 jobs:
@@ -21,3 +25,4 @@ jobs:
         with:
           node-version: "20"
       - run: npm run validate-content
+      - run: npm run validate-tts

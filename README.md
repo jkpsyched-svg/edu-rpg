@@ -31,8 +31,29 @@ godot --headless --path C:\AI_WORK\edu-rpg --scene res://tests/Smoke.tscn
 cd C:\AI_WORK\edu-rpg
 npm run stamp-voice      # fill voice_ko / voice_en paths in CSV packs
 npm run validate-content
+npm run validate-tts     # 37 gates × KO/EN file existence check
 npm run generate-tts     # 37 gates × KO/EN (Windows SAPI + ffmpeg)
 ```
+
+## Phase 6 — Web verify · Android · device test
+
+```powershell
+# HTTP smoke (index.html / wasm / pck reachable)
+npm run verify-web
+
+# Play in browser (manual)
+npm run serve-web        # http://127.0.0.1:8765/
+
+# Android APK (needs Godot export templates + Android SDK in Editor)
+npm run export-android
+
+# Install to USB device / emulator (needs adb)
+npm run test-android
+```
+
+CI: [export-web.yml](.github/workflows/export-web.yml) · [export-android.yml](.github/workflows/export-android.yml)
+
+Local Android SDK setup: [docs/android_local_setup.md](docs/android_local_setup.md)
 
 ## KayKit Assets
 

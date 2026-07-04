@@ -51,6 +51,13 @@ func _check_gates(errors: Array[String]) -> void:
 			errors.append("Gate %s missing explanation" % gate.id)
 		if gate.correct_index() < 0:
 			errors.append("Gate %s has no correct choice" % gate.id)
+		for voice_path in [gate.voice_ko, gate.voice_en]:
+			if voice_path.is_empty():
+				errors.append("Gate %s missing voice path" % gate.id)
+			else:
+				var res_path: String = voice_path if voice_path.begins_with("res://") else "res://" + voice_path
+				if not ResourceLoader.exists(res_path):
+					errors.append("Gate %s missing TTS: %s" % [gate.id, res_path])
 
 func _check_scenes(errors: Array[String]) -> void:
 	for path in [

@@ -15,10 +15,11 @@ func _ready() -> void:
 
 func play_gate_voice(gate: LessonGate) -> void:
 	var path := gate.voice_for_locale(LocaleManager.current_locale)
-	if path.is_empty() or not ResourceLoader.exists(path):
+	var res_path: String = path if path.begins_with("res://") else "res://" + path
+	if path.is_empty() or not ResourceLoader.exists(res_path):
 		_speak_tts(gate.explanation_for_locale(LocaleManager.current_locale))
 		return
-	var stream: AudioStream = load(path)
+	var stream: AudioStream = load(res_path)
 	if stream:
 		_sfx_player.stream = stream
 		_sfx_player.play()
