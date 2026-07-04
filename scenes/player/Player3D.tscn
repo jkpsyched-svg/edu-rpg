@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://edu_player3d"]
+
+[ext_resource type="Script" path="res://scripts/player/player3d.gd" id="1"]
+
+[node name="Player3D" type="CharacterBody3D"]
+script = ExtResource("1")

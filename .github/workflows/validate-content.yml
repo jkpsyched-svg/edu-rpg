@@ -1,0 +1,23 @@
+name: Validate Content
+
+on:
+  push:
+    paths:
+      - content/**
+      - tools/validate_quiz_csv.mjs
+      - package.json
+  pull_request:
+    paths:
+      - content/**
+      - tools/validate_quiz_csv.mjs
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm run validate-content

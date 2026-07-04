@@ -1,0 +1,32 @@
+name: Smoke Test
+
+on:
+  push:
+    paths:
+      - "**/*.gd"
+      - "**/*.tscn"
+      - project.godot
+      - .github/workflows/smoke.yml
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: edu-rpg-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.6
+        run: |
+          GODOT_VERSION=4.6-stable
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+
+      - name: Run smoke scene
+        run: ./godot --headless --path . --scene res://tests/Smoke.tscn

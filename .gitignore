@@ -1,0 +1,8 @@
+.godot/
+.import/
+*.translation
+build/
+user://
+.DS_Store
+Thumbs.db
+node_modules/

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="24" fill="#7ec8e3"/>
+  <circle cx="64" cy="52" r="28" fill="#ffeaa7"/>
+  <rect x="24" y="72" width="80" height="40" rx="8" fill="#55efc4"/>
+  <text x="64" y="98" text-anchor="middle" font-size="28" fill="#2d3436">📚</text>
+</svg>
