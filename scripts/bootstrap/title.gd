@@ -12,7 +12,7 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(520, 400)
+	panel.custom_minimum_size = Vector2(560, 480)
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 28)
@@ -21,24 +21,29 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_bottom", 24)
 	panel.add_child(margin)
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.add_theme_constant_override("separation", 12)
 	margin.add_child(vbox)
 	var title := Label.new()
-	title.text = "Edu RPG — Sunlit Harbor"
+	title.text = "Edu RPG — Learning Adventure"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
 	vbox.add_child(title)
 	var sub := Label.new()
 	sub.text = "Bilingual Learning Adventure  ·  English + Korean"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 16)
 	vbox.add_child(sub)
 	vbox.add_child(_band_button("Foundations (Pre-K–1)", LessonGate.AgeBand.FOUNDATIONS))
 	vbox.add_child(_band_button("Explorers (Grades 2–3)", LessonGate.AgeBand.EXPLORERS))
 	vbox.add_child(_band_button("Adventurers (Grades 4–5)", LessonGate.AgeBand.ADVENTURERS))
+	vbox.add_child(_section("Regions"))
+	vbox.add_child(_region_button("sunlit_harbor"))
+	vbox.add_child(_region_button("sky_garden"))
 	if SaveManager.has_save():
 		var cont := Button.new()
-		cont.text = "Continue"
-		cont.pressed.connect(_start_game)
+		cont.text = "Continue Last Region"
+		cont.add_theme_font_size_override("font_size", 18)
+		cont.pressed.connect(_continue_last)
 		vbox.add_child(cont)
 	var locale_row := HBoxContainer.new()
 	var ko_btn := Button.new()
@@ -50,15 +55,44 @@ func _ready() -> void:
 	locale_row.add_child(ko_btn)
 	locale_row.add_child(en_btn)
 	vbox.add_child(locale_row)
+	var help := Label.new()
+	help.text = "Move: WASD · Interact: E · Language: KO/EN button in game"
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.add_theme_font_size_override("font_size", 14)
+	vbox.add_child(help)
+
+func _section(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 18)
+	return l
 
 func _band_button(label: String, band: LessonGate.AgeBand) -> Button:
 	var btn := Button.new()
 	btn.text = label
+	btn.add_theme_font_size_override("font_size", 18)
 	btn.pressed.connect(func():
 		GameState.set_age_band(band)
-		_start_game()
+		_start_game(GameState.current_region if GameState.current_region else "sunlit_harbor")
 	)
 	return btn
 
-func _start_game() -> void:
-	get_tree().change_scene_to_file("res://scenes/regions/SunlitHarbor.tscn")
+func _region_button(region_id: String) -> Button:
+	var btn := Button.new()
+	var loc := LocaleManager.current_locale
+	btn.text = RegionRouter.display_name(region_id, loc)
+	btn.add_theme_font_size_override("font_size", 18)
+	btn.pressed.connect(func():
+		GameState.current_region = region_id
+		_start_game(region_id)
+	)
+	return btn
+
+func _continue_last() -> void:
+	SaveManager.load_game()
+	_start_game(GameState.current_region)
+
+func _start_game(region_id: String) -> void:
+	GameState.current_region = region_id
+	SaveManager.save_game()
+	get_tree().change_scene_to_file(RegionRouter.scene_for(region_id))

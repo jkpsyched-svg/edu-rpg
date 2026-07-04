@@ -5,7 +5,11 @@ const GateChoice = preload("res://scripts/resources/gate_choice.gd")
 
 signal banks_loaded(count: int)
 
-const CSV_PATH := "res://content/curriculum/foundations/harbor_pack.csv"
+const CSV_DIRS := [
+	"res://content/curriculum/foundations/",
+	"res://content/curriculum/explorers/",
+	"res://content/curriculum/adventurers/",
+]
 const GATE_RESOURCE_DIR := "res://content/lesson_gates/"
 
 var _gates: Array[LessonGate] = []
@@ -21,7 +25,8 @@ func load_all_banks(force := false) -> void:
 	_gates.clear()
 	_by_id.clear()
 	_by_region.clear()
-	_load_csv(CSV_PATH)
+	for dir_path in CSV_DIRS:
+		_load_csv_dir(dir_path)
 	_load_resource_dir(GATE_RESOURCE_DIR)
 	banks_loaded.emit(_gates.size())
 
@@ -37,6 +42,18 @@ func get_gates_for_region(region: String, band: LessonGate.AgeBand = LessonGate.
 
 func get_all_gates() -> Array[LessonGate]:
 	return _gates.duplicate()
+
+func _load_csv_dir(dir_path: String) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if not dir.current_is_dir() and file_name.ends_with(".csv"):
+			_load_csv(dir_path.path_join(file_name))
+		file_name = dir.get_next()
+	dir.list_dir_end()
 
 func _load_csv(path: String) -> void:
 	if not FileAccess.file_exists(path):

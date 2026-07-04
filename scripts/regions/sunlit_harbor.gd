@@ -2,107 +2,98 @@ extends Node3D
 
 const LessonGate = preload("res://scripts/resources/lesson_gate.gd")
 const GameUI = preload("res://scripts/ui/game_ui.gd")
+const RegionHelpers = preload("res://scripts/regions/region_helpers.gd")
+const AmbientNPC = preload("res://scripts/npc/ambient_npc.gd")
 
-const GATE_DEFS := [
-	{
-		"id": "math_k1_bridge_001",
-		"pos": Vector3(-6, 0, -4),
-		"label": "🌉 Bridge Spirit",
-		"mesh_color": Color(0.55, 0.82, 0.95),
-	},
-	{
-		"id": "econ_k1_market_001",
-		"pos": Vector3(6, 0, 2),
-		"label": "🏪 Market",
-		"mesh_color": Color(0.98, 0.82, 0.55),
-	},
-	{
-		"id": "lit_k1_owl_001",
-		"pos": Vector3(-2, 0, 6),
-		"label": "🦉 Library Owl",
-		"mesh_color": Color(0.75, 0.65, 0.95),
-	},
-]
+const KAYKIT := "res://assets/kaykit/KayKit-Dungeon-Remastered-1.0-main/addons/kaykit_dungeon_remastered/Assets/gltf/"
+
+const GATE_LAYOUT := {
+	"math_k1_bridge_001": {"pos": Vector3(-6, 0, -4), "label": "🌉 Bridge Spirit", "color": Color(0.55, 0.82, 0.95)},
+	"econ_k1_market_001": {"pos": Vector3(6, 0, 2), "label": "🏪 Market", "color": Color(0.98, 0.82, 0.55)},
+	"lit_k1_owl_001": {"pos": Vector3(-2, 0, 6), "label": "🦉 Library Owl", "color": Color(0.75, 0.65, 0.95)},
+	"math_k1_count_apple_002": {"pos": Vector3(8, 0, -4), "label": "🍎 Apple Cart", "color": Color(0.95, 0.55, 0.45)},
+	"math_k1_add_star_003": {"pos": Vector3(-8, 0, 2), "label": "⭐ Star Dock", "color": Color(0.95, 0.9, 0.45)},
+	"econ_k1_need_want_004": {"pos": Vector3(3, 0, -6), "label": "🏠 Needs Shop", "color": Color(0.88, 0.72, 0.55)},
+	"econ_k1_save_005": {"pos": Vector3(-4, 0, -8), "label": "💰 Piggy Pier", "color": Color(0.75, 0.85, 0.55)},
+	"lit_k1_color_blue_006": {"pos": Vector3(9, 0, 4), "label": "🎨 Color Sign", "color": Color(0.45, 0.65, 0.95)},
+	"lit_k1_hello_007": {"pos": Vector3(-9, 0, -2), "label": "👋 Greeting Post", "color": Color(0.85, 0.75, 0.95)},
+	"math_k1_shape_circle_008": {"pos": Vector3(2, 0, 8), "label": "🔵 Shape Pier", "color": Color(0.55, 0.75, 0.95)},
+	"math_k1_compare_big_009": {"pos": Vector3(-6, 0, 8), "label": "🐘 Compare Dock", "color": Color(0.72, 0.72, 0.82)},
+	"sci_k1_living_dog_010": {"pos": Vector3(6, 0, -8), "label": "🐕 Living Wharf", "color": Color(0.65, 0.82, 0.65)},
+	"feel_k1_happy_011": {"pos": Vector3(-10, 0, 6), "label": "😊 Feeling Buoy", "color": Color(0.98, 0.82, 0.55)},
+	"pattern_k1_ab_012": {"pos": Vector3(10, 0, -2), "label": "🎨 Pattern Pier", "color": Color(0.92, 0.65, 0.75)},
+	"ai_k1_robot_help_013": {"pos": Vector3(0, 0, -10), "label": "🤖 Tinker Pier", "color": Color(0.7, 0.75, 0.85)},
+}
 
 var ui: CanvasLayer
 var player: CharacterBody3D
 var bridge_body: StaticBody3D
 var bridge_mesh: MeshInstance3D
+var portal_mesh: MeshInstance3D
 var _busy := false
+var _gate_defs: Array = []
 
 func _ready() -> void:
+	GameState.current_region = "sunlit_harbor"
 	SaveManager.load_game()
-	_setup_environment()
+	RegionHelpers.setup_sky_light(self, Color(0.55, 0.78, 0.92))
+	RegionHelpers.bake_navmesh(self)
 	_build_ground()
 	_build_harbor_set()
 	_spawn_player()
+	_build_gate_defs()
 	_spawn_gates()
+	_spawn_npcs()
 	ui = GameUI.new()
 	add_child(ui)
 	ui.get_gate_controller().gate_closed.connect(_on_gate_closed)
 	ui.gate_continue_pressed.connect(_on_gate_reward_applied)
 	GameState.unlock_changed.connect(_on_unlock_changed)
 	_apply_bridge_state()
+	_apply_portal_state()
 	ui.show_toast(
 		"항구를 탐험해 보세요! E 키로 게이트와 대화해요.",
 		"Explore the harbor! Press E near a gate to talk.",
 	)
 
-func _setup_environment() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, -35, 0)
-	sun.light_color = Color(1.0, 0.96, 0.88)
-	sun.shadow_enabled = true
-	add_child(sun)
-	var env_node := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.55, 0.78, 0.92)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.85, 0.9, 0.95)
-	env.ambient_light_energy = 0.65
-	env_node.environment = env
-	add_child(env_node)
-
-func _mat(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	return m
-
-func _box(pos: Vector3, size: Vector3, color: Color, solid: bool) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = _mat(color)
-	mi.position = pos
-	add_child(mi)
-	if solid:
-		var sb := StaticBody3D.new()
-		sb.name = "Solid_%s" % str(pos)
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = size
-		cs.shape = sh
-		sb.position = pos
-		sb.add_child(cs)
-		add_child(sb)
-	return mi
+func _build_gate_defs() -> void:
+	_gate_defs.clear()
+	for gate in CurriculumManager.get_gates_for_region("sunlit_harbor"):
+		var layout: Dictionary = GATE_LAYOUT.get(gate.id, {})
+		if layout.is_empty():
+			continue
+		_gate_defs.append({
+			"id": gate.id,
+			"pos": layout["pos"],
+			"label": layout.get("label", gate.gate_visual),
+			"mesh_color": layout.get("color", Color(0.8, 0.8, 0.9)),
+		})
 
 func _build_ground() -> void:
-	_box(Vector3(0, -0.25, 0), Vector3(40, 0.5, 40), Color(0.72, 0.88, 0.72), true)
-	_box(Vector3(0, -0.6, 14), Vector3(18, 0.3, 8), Color(0.45, 0.68, 0.88), false)
+	RegionHelpers.add_box(self, Vector3(0, -0.25, 0), Vector3(40, 0.5, 40), Color(0.72, 0.88, 0.72), true)
+	RegionHelpers.add_box(self, Vector3(0, -0.6, 14), Vector3(18, 0.3, 8), Color(0.45, 0.68, 0.88), false)
 
 func _build_harbor_set() -> void:
-	_box(Vector3(-10, 1.5, -8), Vector3(4, 3, 4), Color(0.95, 0.78, 0.72), true)
-	_box(Vector3(10, 1.2, -6), Vector3(5, 2.4, 3), Color(0.98, 0.9, 0.75), true)
-	_box(Vector3(0, 2.5, -12), Vector3(2, 5, 2), Color(0.88, 0.82, 0.95), false)
-	var bridge := _box(Vector3(0, 0.15, 10), Vector3(6, 0.3, 10), Color(0.65, 0.45, 0.28), true)
+	RegionHelpers.add_box(self, Vector3(-10, 1.5, -8), Vector3(4, 3, 4), Color(0.95, 0.78, 0.72), true)
+	RegionHelpers.add_box(self, Vector3(10, 1.2, -6), Vector3(5, 2.4, 3), Color(0.98, 0.9, 0.75), true)
+	RegionHelpers.add_box(self, Vector3(0, 2.5, -12), Vector3(2, 5, 2), Color(0.88, 0.82, 0.95), false)
+	RegionHelpers.add_prop_glb(self, KAYKIT + "barrel_large.gltf.glb", Vector3(-8, 0, -6), Vector3(0.85, 0.85, 0.85))
+	RegionHelpers.add_prop_glb(self, KAYKIT + "banner_blue.gltf.glb", Vector3(8, 0, 0), Vector3(0.9, 0.9, 0.9))
+	var bridge := RegionHelpers.add_box(self, Vector3(0, 0.15, 10), Vector3(6, 0.3, 10), Color(0.35, 0.35, 0.4), true)
 	bridge_mesh = bridge
 	for child in get_children():
 		if child is StaticBody3D and child.position.is_equal_approx(Vector3(0, 0.15, 10)):
 			bridge_body = child
 			break
+	portal_mesh = RegionHelpers.add_box(self, Vector3(0, 1.0, 12), Vector3(2.5, 3, 0.5), Color(0.55, 0.85, 0.95), false)
+	var pl := Label3D.new()
+	pl.text = "☁️ Sky Garden"
+	pl.font_size = 56
+	pl.position = Vector3(0, 2.8, 12)
+	pl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	pl.pixel_size = 0.004
+	pl.name = "PortalLabel"
+	add_child(pl)
 
 func _spawn_player() -> void:
 	var scene: PackedScene = load("res://scenes/player/Player3D.tscn")
@@ -111,52 +102,39 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_gates() -> void:
-	for def in GATE_DEFS:
-		_make_gate_trigger(def)
+	for def in _gate_defs:
+		RegionHelpers.add_gate_trigger(self, def["id"], def["pos"], def["label"], def["mesh_color"], _try_open_gate)
 
-func _make_gate_trigger(def: Dictionary) -> void:
-	var gate_id: String = def["id"]
-	var pos: Vector3 = def["pos"]
-	_box(pos + Vector3(0, 0.8, 0), Vector3(1.2, 1.6, 1.2), def["mesh_color"], false)
-	var label := Label3D.new()
-	label.text = def["label"]
-	label.font_size = 64
-	label.position = pos + Vector3(0, 2.0, 0)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.pixel_size = 0.004
-	add_child(label)
-	var area := Area3D.new()
-	area.set_meta("gate_id", gate_id)
-	var cs := CollisionShape3D.new()
-	var sh := SphereShape3D.new()
-	sh.radius = 1.8
-	cs.shape = sh
-	area.add_child(cs)
-	area.position = pos + Vector3(0, 0.5, 0)
-	area.body_entered.connect(func(body): _on_gate_area_entered(body, gate_id))
-	add_child(area)
-
-func _on_gate_area_entered(body: Node, gate_id: String) -> void:
-	if _busy or not body.is_in_group("player"):
-		return
-	if GameState.is_gate_complete(gate_id):
-		return
-	if not Input.is_action_just_pressed("interact"):
-		return
-	_try_open_gate(gate_id)
+func _spawn_npcs() -> void:
+	var vendor := AmbientNPC.new()
+	vendor.label_text = "🧑‍🍳 Vendor"
+	vendor.patrol_points = [Vector3(5, 0, 1), Vector3(7, 0, 3), Vector3(5, 0, 5)]
+	vendor.position = Vector3(5, 0, 1)
+	add_child(vendor)
+	var teacher := AmbientNPC.new()
+	teacher.label_text = "📚 Teacher"
+	teacher.patrol_points = [Vector3(-5, 0, 5), Vector3(-3, 0, 7)]
+	teacher.position = Vector3(-5, 0, 5)
+	add_child(teacher)
 
 func _input(event: InputEvent) -> void:
 	if _busy or event.is_echo():
 		return
 	if event.is_action_pressed("interact"):
+		if _portal_active() and player and player.global_position.distance_to(Vector3(0, 0, 12)) < 2.5:
+			_go_sky_garden()
+			return
 		_try_nearest_gate()
+
+func _portal_active() -> bool:
+	return GameState.is_unlocked("sky_portal_open")
 
 func _try_nearest_gate() -> void:
 	if player == null:
 		return
 	var best_id := ""
 	var best_dist := 2.5
-	for def in GATE_DEFS:
+	for def in _gate_defs:
 		var gate_id: String = def["id"]
 		if GameState.is_gate_complete(gate_id):
 			continue
@@ -180,15 +158,16 @@ func _on_gate_closed() -> void:
 
 func _on_gate_reward_applied() -> void:
 	_apply_bridge_state()
+	_apply_portal_state()
 
-func _on_unlock_changed(unlock_id: String) -> void:
-	if unlock_id == "bridge_open":
-		_apply_bridge_state()
+func _on_unlock_changed(_unlock_id: String) -> void:
+	_apply_bridge_state()
+	_apply_portal_state()
 
 func _apply_bridge_state() -> void:
 	var open := GameState.is_unlocked("bridge_open")
 	if bridge_mesh:
-		bridge_mesh.visible = open
+		bridge_mesh.visible = true
 		if bridge_mesh.material_override:
 			bridge_mesh.material_override.albedo_color = (
 				Color(0.55, 0.42, 0.28) if open else Color(0.35, 0.35, 0.4)
@@ -197,3 +176,16 @@ func _apply_bridge_state() -> void:
 		bridge_body.set_collision_layer_value(1, open)
 	if open:
 		ui.show_toast("다리가 열렸어요!", "The bridge is open!")
+
+func _apply_portal_state() -> void:
+	var open := _portal_active()
+	if portal_mesh:
+		portal_mesh.visible = open
+	var lbl := get_node_or_null("PortalLabel")
+	if lbl:
+		lbl.visible = open
+
+func _go_sky_garden() -> void:
+	GameState.current_region = "sky_garden"
+	SaveManager.save_game()
+	get_tree().change_scene_to_file(RegionRouter.scene_for("sky_garden"))

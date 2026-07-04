@@ -53,11 +53,11 @@ func close_gate() -> void:
 func _build_hud() -> void:
 	hud_label = Label.new()
 	hud_label.position = Vector2(16, 12)
-	hud_label.add_theme_font_size_override("font_size", 22)
+	hud_label.add_theme_font_size_override("font_size", 24)
 	add_child(hud_label)
 	toast_label = Label.new()
 	toast_label.position = Vector2(16, 44)
-	toast_label.add_theme_font_size_override("font_size", 18)
+	toast_label.add_theme_font_size_override("font_size", 20)
 	toast_label.modulate = Color(0.4, 0.85, 0.55)
 	add_child(toast_label)
 	locale_button = Button.new()
@@ -69,11 +69,25 @@ func _build_hud() -> void:
 		_refresh_hud()
 	)
 	add_child(locale_button)
+	var help_btn := Button.new()
+	help_btn.text = "?"
+	help_btn.position = Vector2(1110, 12)
+	help_btn.tooltip_text = "WASD move · E interact · KO/EN toggle"
+	help_btn.pressed.connect(_show_help)
+	add_child(help_btn)
+
+func _show_help() -> void:
+	show_toast(
+		"이동: WASD · 상호작용: E · 언어: KO/EN 버튼",
+		"Move: WASD · Interact: E · Language: KO/EN button",
+	)
 
 func _refresh_hud() -> void:
 	var band := LessonGate.age_band_to_string(GameState.age_band)
-	hud_label.text = "⭐ %d  |  %s  |  %s" % [
+	var region := RegionRouter.display_name(GameState.current_region, LocaleManager.current_locale)
+	hud_label.text = "⭐ %d  |  %s  |  %s  |  %s" % [
 		GameState.stars,
+		region,
 		band,
 		"한국어" if LocaleManager.is_korean() else "English",
 	]
@@ -100,7 +114,7 @@ func _build_gate_panel() -> void:
 	vbox.add_child(gate_title)
 	gate_prompt = Label.new()
 	gate_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	gate_prompt.add_theme_font_size_override("font_size", 26)
+	gate_prompt.add_theme_font_size_override("font_size", 28)
 	vbox.add_child(gate_prompt)
 	gate_prompt_sub = Label.new()
 	gate_prompt_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -112,7 +126,7 @@ func _build_gate_panel() -> void:
 	vbox.add_child(gate_choices)
 	gate_feedback = Label.new()
 	gate_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	gate_feedback.add_theme_font_size_override("font_size", 20)
+	gate_feedback.add_theme_font_size_override("font_size", 22)
 	gate_feedback.modulate = Color(1.0, 0.92, 0.5)
 	vbox.add_child(gate_feedback)
 	gate_continue = Button.new()

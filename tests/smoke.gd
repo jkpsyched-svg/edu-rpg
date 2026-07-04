@@ -24,8 +24,14 @@ func _check_autoloads(errors: Array[String]) -> void:
 func _check_gates(errors: Array[String]) -> void:
 	CurriculumManager.load_all_banks(true)
 	var gates := CurriculumManager.get_all_gates()
-	if gates.size() < 3:
-		errors.append("Expected at least 3 lesson gates, got %d" % gates.size())
+	if gates.size() < 18:
+		errors.append("Expected at least 18 lesson gates, got %d" % gates.size())
+	if CurriculumManager.get_gates_for_region("sunlit_harbor").size() < 14:
+		errors.append("Harbor region gate count too low")
+	if CurriculumManager.get_gates_for_region("sky_garden").size() < 5:
+		errors.append("Sky Garden region gate count too low")
+	if RegionRouter == null:
+		errors.append("RegionRouter autoload missing")
 	for gate in gates:
 		if gate.hint_ko.is_empty() or gate.hint_en.is_empty():
 			errors.append("Gate %s missing hint" % gate.id)

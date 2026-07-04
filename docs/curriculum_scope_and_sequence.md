@@ -36,10 +36,16 @@ Each region = **1 lead subject + 2 support subjects**.
 | Tinker Yard | AI literacy | Logic, fairness |
 | Coast Path | Geography | Measurement, community |
 
-## Harbor Pack (MVP)
+## Harbor Pack (15 gates)
+
+Core trio plus extended math, economics, literacy, science, feelings, patterns, and AI literacy gates in `harbor_pack.csv` + `harbor_extra_pack.csv`.
+
+## Sky Garden Pack (5 gates)
 
 | ID | Subject | Skill |
 |----|---------|-------|
-| math_k1_bridge_001 | Math | Counting to 3 |
-| econ_k1_market_001 | Economics | Subtraction / change |
-| lit_k1_owl_001 | Literacy | Korean–English word match |
+| sci_k1_weather_rain_001 | Science | Rain clouds |
+| sci_k1_living_plant_002 | Science | Living things |
+| pattern_k1_leaf_003 | Patterns | AB sequence |
+| read_k1_sky_004 | Literacy | Sky vocabulary |
+| enc_fog_pest_005 | Science | Wind clears fog (encounter) |

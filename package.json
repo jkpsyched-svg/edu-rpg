@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "validate-content": "node tools/validate_quiz_csv.mjs"
+    "validate-content": "node tools/validate_all_content.mjs",
+    "validate-one": "node tools/validate_quiz_csv.mjs",
+    "generate-tts": "pwsh -File tools/generate_tts_audio.ps1"
   }
 }

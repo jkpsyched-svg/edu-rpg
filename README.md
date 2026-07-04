@@ -2,7 +2,9 @@
 
 Bilingual (English/Korean) 3D educational adventure for children ages 5–11. Built with **Godot 4 + GDScript**.
 
-Learning unlocks the world — bridges open, markets teach change, library owls teach vocabulary — with supportive hint → scaffold → explanation feedback.
+Learning unlocks the world — bridges open, gardens bloom, fog clears — with supportive hint → scaffold → explanation feedback.
+
+**Regions:** Sunlit Harbor (15 gates) · Sky Garden (5 gates) · KO/EN TTS explanations
 
 ## Quick Start (Local)
 
@@ -28,7 +30,12 @@ godot --headless --path C:\AI_WORK\edu-rpg --scene res://tests/Smoke.tscn
 ```powershell
 cd C:\AI_WORK\edu-rpg
 npm run validate-content
+npm run generate-tts
 ```
+
+## KayKit Assets
+
+Run junction setup once (see [assets/kaykit/README.md](assets/kaykit/README.md)) for Knight player + harbor props.
 
 ## Project Structure
 

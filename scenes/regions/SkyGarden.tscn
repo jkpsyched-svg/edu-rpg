@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://edu_sky_garden"]
+
+[ext_resource type="Script" path="res://scripts/regions/sky_garden.gd" id="1"]
+
+[node name="SkyGarden" type="Node3D"]
+script = ExtResource("1")

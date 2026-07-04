@@ -10,7 +10,14 @@ var completed_quests: Dictionary = {}
 const HARBOR_CHAIN := [
 	{"id": "harbor_dock", "next": "harbor_market", "gate": "math_k1_bridge_001"},
 	{"id": "harbor_market", "next": "harbor_bridge", "gate": "econ_k1_market_001"},
-	{"id": "harbor_bridge", "next": "", "gate": "lit_k1_owl_001"},
+	{"id": "harbor_bridge", "next": "harbor_portal", "gate": "lit_k1_owl_001"},
+	{"id": "harbor_portal", "next": "", "gate": "math_k1_add_star_003"},
+]
+
+const SKY_CHAIN := [
+	{"id": "sky_weather", "next": "sky_living", "gate": "sci_k1_weather_rain_001"},
+	{"id": "sky_living", "next": "sky_fog", "gate": "sci_k1_living_plant_002"},
+	{"id": "sky_fog", "next": "", "gate": "enc_fog_pest_005"},
 ]
 
 func _ready() -> void:
@@ -23,14 +30,25 @@ func reset() -> void:
 func on_gate_completed(gate: LessonGate) -> void:
 	for step in HARBOR_CHAIN:
 		if step["gate"] == gate.id and active_quests.get(step["id"], false):
-			completed_quests[step["id"]] = true
-			active_quests.erase(step["id"])
-			var next_id: String = step["next"]
-			if not next_id.is_empty():
-				active_quests[next_id] = true
-			quest_updated.emit(step["id"])
+			_complete_step(step)
+			break
+	for step in SKY_CHAIN:
+		if step["gate"] == gate.id and active_quests.get(step["id"], false):
+			_complete_step(step)
 			break
 	_apply_reward(gate)
+
+func _complete_step(step: Dictionary) -> void:
+	completed_quests[step["id"]] = true
+	active_quests.erase(step["id"])
+	var next_id: String = step["next"]
+	if not next_id.is_empty():
+		active_quests[next_id] = true
+	quest_updated.emit(step["id"])
+
+func begin_sky_quests() -> void:
+	if not active_quests.has("sky_weather") and not completed_quests.has("sky_weather"):
+		active_quests["sky_weather"] = true
 
 func _apply_reward(gate: LessonGate) -> void:
 	match gate.reward_type:
@@ -39,9 +57,14 @@ func _apply_reward(gate: LessonGate) -> void:
 				GameState.unlock_world(gate.reward_value)
 		LessonGate.RewardType.STARS:
 			GameState.add_stars(5)
+		LessonGate.RewardType.COMPANION:
+			GameState.unlock_world(gate.reward_value)
 	GameState.mark_gate_complete(gate.id)
 	if not gate.subject.is_empty():
 		GameState.record_mastery(gate.subject, 0.1)
+	if gate.id == "lit_k1_owl_001":
+		GameState.unlock_world("sky_portal_open")
+		begin_sky_quests()
 
 func is_quest_active(quest_id: String) -> bool:
 	return active_quests.get(quest_id, false)

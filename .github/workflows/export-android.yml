@@ -1,0 +1,34 @@
+name: Export Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - export_presets.cfg
+      - project.godot
+      - .github/workflows/export-android.yml
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.6
+        run: |
+          GODOT_VERSION=4.6-stable
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build/android
+          ./godot --headless --path . --export-release "Android" build/android/edu-rpg.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edu-rpg-android
+          path: build/android/
