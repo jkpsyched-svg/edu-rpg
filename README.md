@@ -47,3 +47,13 @@ npm run validate-content
 ## Ship Targets
 
 Web first (`export_presets.cfg`), Android second.
+
+### Web export (local)
+
+Install Godot **export templates** for 4.6.3 (Editor → Manage Export Templates), then:
+
+```powershell
+godot --headless --path C:\AI_WORK\edu-rpg --export-release "Web" C:\AI_WORK\edu-rpg\build\web\index.html
+```
+
+CI (`export-web.yml`) installs Godot on Ubuntu and exports automatically on push to `main`.

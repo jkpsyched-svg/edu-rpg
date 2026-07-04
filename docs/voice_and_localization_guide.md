@@ -2,7 +2,7 @@
 
 ## UI Localization
 
-- Author UI strings in `localization/ui.en.csv` and `localization/ui.ko.csv`
+- Author UI strings in `localization/translations.csv` (keys + en + ko columns)
 - Import in Godot as Translation CSV resources when ready
 - Runtime gate/dialog text lives in `LessonGate` Resources and harbor CSV packs
 
