@@ -39,6 +39,7 @@ func _ready() -> void:
 	vbox.add_child(_section("Regions"))
 	vbox.add_child(_region_button("sunlit_harbor"))
 	vbox.add_child(_region_button("sky_garden"))
+	vbox.add_child(_region_button("memory_museum"))
 	if SaveManager.has_save():
 		var cont := Button.new()
 		cont.text = "Continue Last Region"

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://edu_memory_museum"]
+
+[ext_resource type="Script" path="res://scripts/regions/memory_museum.gd" id="1"]
+
+[node name="MemoryMuseum" type="Node3D"]
+script = ExtResource("1")

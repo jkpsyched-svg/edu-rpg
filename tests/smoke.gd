@@ -1,5 +1,7 @@
 extends Node
 
+const LessonGate = preload("res://scripts/resources/lesson_gate.gd")
+
 func _ready() -> void:
 	var errors: Array[String] = []
 	_check_autoloads(errors)
@@ -20,18 +22,28 @@ func _check_autoloads(errors: Array[String]) -> void:
 		errors.append("CurriculumManager autoload missing")
 	if SaveManager == null:
 		errors.append("SaveManager autoload missing")
+	if CompanionManager == null:
+		errors.append("CompanionManager autoload missing")
+	if RegionRouter == null:
+		errors.append("RegionRouter autoload missing")
 
 func _check_gates(errors: Array[String]) -> void:
 	CurriculumManager.load_all_banks(true)
 	var gates := CurriculumManager.get_all_gates()
-	if gates.size() < 18:
-		errors.append("Expected at least 18 lesson gates, got %d" % gates.size())
+	if gates.size() < 35:
+		errors.append("Expected at least 35 lesson gates, got %d" % gates.size())
 	if CurriculumManager.get_gates_for_region("sunlit_harbor").size() < 14:
-		errors.append("Harbor region gate count too low")
+		errors.append("Harbor foundations gate count too low")
 	if CurriculumManager.get_gates_for_region("sky_garden").size() < 5:
-		errors.append("Sky Garden region gate count too low")
-	if RegionRouter == null:
-		errors.append("RegionRouter autoload missing")
+		errors.append("Sky Garden foundations gate count too low")
+	if CurriculumManager.get_gates_for_region("memory_museum").size() < 5:
+		errors.append("Memory Museum foundations gate count too low")
+	if CurriculumManager.get_gates_for_region("memory_museum", LessonGate.AgeBand.EXPLORERS).size() < 3:
+		errors.append("Memory Museum explorers gate count too low")
+	if CurriculumManager.get_gates_for_region("memory_museum", LessonGate.AgeBand.ADVENTURERS).size() < 5:
+		errors.append("Memory Museum adventurers gate count too low")
+	if not RegionRouter.scene_for("memory_museum").ends_with("MemoryMuseum.tscn"):
+		errors.append("RegionRouter missing memory_museum scene")
 	for gate in gates:
 		if gate.hint_ko.is_empty() or gate.hint_en.is_empty():
 			errors.append("Gate %s missing hint" % gate.id)
@@ -44,6 +56,8 @@ func _check_scenes(errors: Array[String]) -> void:
 	for path in [
 		"res://scenes/bootstrap/Title.tscn",
 		"res://scenes/regions/SunlitHarbor.tscn",
+		"res://scenes/regions/SkyGarden.tscn",
+		"res://scenes/regions/MemoryMuseum.tscn",
 		"res://scenes/player/Player3D.tscn",
 	]:
 		if not ResourceLoader.exists(path):

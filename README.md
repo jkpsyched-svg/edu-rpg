@@ -4,7 +4,7 @@ Bilingual (English/Korean) 3D educational adventure for children ages 5–11. Bu
 
 Learning unlocks the world — bridges open, gardens bloom, fog clears — with supportive hint → scaffold → explanation feedback.
 
-**Regions:** Sunlit Harbor (15 gates) · Sky Garden (5 gates) · KO/EN TTS explanations
+**Regions:** Sunlit Harbor · Sky Garden · Memory Museum · 37 bilingual lesson gates (Foundations / Explorers / Adventurers) · KO/EN TTS · companion helper abilities
 
 ## Quick Start (Local)
 
@@ -40,9 +40,9 @@ Run junction setup once (see [assets/kaykit/README.md](assets/kaykit/README.md))
 ## Project Structure
 
 - `content/curriculum/` — CSV lesson packs (author here first)
-- `scripts/autoload/` — GameState, Save, Locale, Curriculum, Quest, Audio
+- `scripts/autoload/` — GameState, Save, Locale, Curriculum, Quest, Audio, CompanionManager
 - `scripts/gates/gate_controller.gd` — 3-layer feedback FSM
-- `scenes/regions/SunlitHarbor.tscn` — MVP vertical slice
+- `scenes/regions/` — SunlitHarbor, SkyGarden, MemoryMuseum
 - `docs/` — vision, curriculum, art bible, quest rules
 - `prompts/` — AI workflow templates
 

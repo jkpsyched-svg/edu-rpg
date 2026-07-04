@@ -17,8 +17,10 @@ var gate_choices: VBoxContainer
 var gate_feedback: Label
 var gate_continue: Button
 var locale_button: Button
+var companion_row: HBoxContainer
 
 var _gate_controller: Node
+var _companion_hint_shown := false
 
 func _ready() -> void:
 	layer = 20
@@ -29,9 +31,14 @@ func _ready() -> void:
 	_gate_controller.answer_submitted.connect(_on_answer_submitted)
 	_build_hud()
 	_build_gate_panel()
+	_build_companion_row()
 	LocaleManager.locale_changed.connect(_refresh_hud)
 	GameState.stars_changed.connect(func(_s): _refresh_hud())
+	GameState.unlock_changed.connect(func(_u): _refresh_companion_row())
+	GameState.band_changed.connect(func(_b): _refresh_companion_row())
+	CompanionManager.ability_unlocked.connect(func(_a): _refresh_companion_row())
 	_refresh_hud()
+	_refresh_companion_row()
 
 func get_gate_controller() -> Node:
 	return _gate_controller
@@ -42,6 +49,7 @@ func show_toast(ko: String, en: String) -> void:
 	t.timeout.connect(func(): toast_label.text = "")
 
 func open_gate(gate: LessonGate) -> void:
+	_companion_hint_shown = false
 	_gate_controller.open(gate)
 	get_tree().paused = true
 
@@ -193,3 +201,52 @@ func _on_continue() -> void:
 func _on_answer_submitted(correct: bool) -> void:
 	if correct:
 		show_toast("보상을 받았어요!", "You earned a reward!")
+	_refresh_companion_row()
+
+func _build_companion_row() -> void:
+	companion_row = HBoxContainer.new()
+	companion_row.position = Vector2(16, 680)
+	companion_row.add_theme_constant_override("separation", 8)
+	add_child(companion_row)
+
+func _refresh_companion_row() -> void:
+	if companion_row == null:
+		return
+	for child in companion_row.get_children():
+		child.queue_free()
+	for ability_id in CompanionManager.get_available_abilities():
+		var btn := Button.new()
+		btn.add_theme_font_size_override("font_size", 16)
+		btn.text = CompanionManager.label_for(ability_id, LocaleManager.current_locale)
+		btn.pressed.connect(func(): _use_companion(ability_id))
+		companion_row.add_child(btn)
+
+func _use_companion(ability_id: String) -> void:
+	if not gate_panel.visible:
+		show_toast("게이트를 열 때 사용해요.", "Use while a lesson gate is open.")
+		return
+	if CompanionManager.use_ability(ability_id, self):
+		_refresh_companion_row()
+
+func apply_companion_effect(effect: String) -> void:
+	var active_gate: LessonGate = _gate_controller.gate
+	if active_gate == null:
+		return
+	match effect:
+		"show_hint_early":
+			gate_feedback.text = active_gate.hint_ko if LocaleManager.is_korean() else active_gate.hint_en
+			_companion_hint_shown = true
+		"slow_pace":
+			var prefix_ko := "천천히 생각해 봐요. "
+			var prefix_en := "Take your time. "
+			if LocaleManager.is_korean():
+				gate_feedback.text = prefix_ko + active_gate.explanation_ko
+			else:
+				gate_feedback.text = prefix_en + active_gate.explanation_en
+			AudioManager.play_gate_voice(active_gate)
+		"play_explanation":
+			if LocaleManager.is_korean():
+				gate_feedback.text = active_gate.explanation_ko
+			else:
+				gate_feedback.text = active_gate.explanation_en
+			AudioManager.play_gate_voice(active_gate)

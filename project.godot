@@ -20,6 +20,7 @@ CurriculumManager="*res://scripts/autoload/curriculum_manager.gd"
 QuestManager="*res://scripts/autoload/quest_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 RegionRouter="*res://scripts/autoload/region_router.gd"
+CompanionManager="*res://scripts/autoload/companion_manager.gd"
 
 [display]
 

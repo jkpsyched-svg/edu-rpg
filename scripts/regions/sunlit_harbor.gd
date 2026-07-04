@@ -23,6 +23,7 @@ const GATE_LAYOUT := {
 	"feel_k1_happy_011": {"pos": Vector3(-10, 0, 6), "label": "😊 Feeling Buoy", "color": Color(0.98, 0.82, 0.55)},
 	"pattern_k1_ab_012": {"pos": Vector3(10, 0, -2), "label": "🎨 Pattern Pier", "color": Color(0.92, 0.65, 0.75)},
 	"ai_k1_robot_help_013": {"pos": Vector3(0, 0, -10), "label": "🤖 Tinker Pier", "color": Color(0.7, 0.75, 0.85)},
+	"math_e2_place_001": {"pos": Vector3(-1, 0, 10), "label": "🔢 Place Pier", "color": Color(0.7, 0.8, 0.9)},
 }
 
 var ui: CanvasLayer
@@ -30,6 +31,7 @@ var player: CharacterBody3D
 var bridge_body: StaticBody3D
 var bridge_mesh: MeshInstance3D
 var portal_mesh: MeshInstance3D
+var museum_portal_mesh: MeshInstance3D
 var _busy := false
 var _gate_defs: Array = []
 
@@ -51,6 +53,7 @@ func _ready() -> void:
 	GameState.unlock_changed.connect(_on_unlock_changed)
 	_apply_bridge_state()
 	_apply_portal_state()
+	_apply_museum_portal_state()
 	ui.show_toast(
 		"항구를 탐험해 보세요! E 키로 게이트와 대화해요.",
 		"Explore the harbor! Press E near a gate to talk.",
@@ -58,7 +61,7 @@ func _ready() -> void:
 
 func _build_gate_defs() -> void:
 	_gate_defs.clear()
-	for gate in CurriculumManager.get_gates_for_region("sunlit_harbor"):
+	for gate in CurriculumManager.get_gates_for_region("sunlit_harbor", GameState.age_band):
 		var layout: Dictionary = GATE_LAYOUT.get(gate.id, {})
 		if layout.is_empty():
 			continue
@@ -94,6 +97,15 @@ func _build_harbor_set() -> void:
 	pl.pixel_size = 0.004
 	pl.name = "PortalLabel"
 	add_child(pl)
+	museum_portal_mesh = RegionHelpers.add_box(self, Vector3(12, 1.0, 8), Vector3(2.5, 3, 0.5), Color(0.92, 0.82, 0.65), false)
+	var mpl := Label3D.new()
+	mpl.text = "🏛️ Memory Museum"
+	mpl.font_size = 48
+	mpl.position = Vector3(12, 2.8, 8)
+	mpl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mpl.pixel_size = 0.004
+	mpl.name = "MuseumPortalLabel"
+	add_child(mpl)
 
 func _spawn_player() -> void:
 	var scene: PackedScene = load("res://scenes/player/Player3D.tscn")
@@ -123,6 +135,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		if _portal_active() and player and player.global_position.distance_to(Vector3(0, 0, 12)) < 2.5:
 			_go_sky_garden()
+			return
+		if _museum_portal_active() and player and player.global_position.distance_to(Vector3(12, 0, 8)) < 2.5:
+			_go_memory_museum()
 			return
 		_try_nearest_gate()
 
@@ -159,10 +174,12 @@ func _on_gate_closed() -> void:
 func _on_gate_reward_applied() -> void:
 	_apply_bridge_state()
 	_apply_portal_state()
+	_apply_museum_portal_state()
 
 func _on_unlock_changed(_unlock_id: String) -> void:
 	_apply_bridge_state()
 	_apply_portal_state()
+	_apply_museum_portal_state()
 
 func _apply_bridge_state() -> void:
 	var open := GameState.is_unlocked("bridge_open")
@@ -185,7 +202,25 @@ func _apply_portal_state() -> void:
 	if lbl:
 		lbl.visible = open
 
+func _museum_portal_active() -> bool:
+	return GameState.is_unlocked("fog_cleared")
+
+func _apply_museum_portal_state() -> void:
+	var open := _museum_portal_active()
+	if museum_portal_mesh:
+		museum_portal_mesh.visible = open
+	var lbl := get_node_or_null("MuseumPortalLabel")
+	if lbl:
+		lbl.visible = open
+	if open:
+		ui.show_toast("박물관 문이 열렸어요!", "The museum door is open!")
+
 func _go_sky_garden() -> void:
 	GameState.current_region = "sky_garden"
 	SaveManager.save_game()
 	get_tree().change_scene_to_file(RegionRouter.scene_for("sky_garden"))
+
+func _go_memory_museum() -> void:
+	GameState.current_region = "memory_museum"
+	SaveManager.save_game()
+	get_tree().change_scene_to_file(RegionRouter.scene_for("memory_museum"))

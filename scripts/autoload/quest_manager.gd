@@ -20,6 +20,12 @@ const SKY_CHAIN := [
 	{"id": "sky_fog", "next": "", "gate": "enc_fog_pest_005"},
 ]
 
+const MUSEUM_CHAIN := [
+	{"id": "museum_time", "next": "museum_map", "gate": "hist_k1_order_001"},
+	{"id": "museum_map", "next": "museum_exhibit", "gate": "geo_k1_map_002"},
+	{"id": "museum_exhibit", "next": "", "gate": "math_k1_timeline_005"},
+]
+
 func _ready() -> void:
 	reset()
 
@@ -33,6 +39,10 @@ func on_gate_completed(gate: LessonGate) -> void:
 			_complete_step(step)
 			break
 	for step in SKY_CHAIN:
+		if step["gate"] == gate.id and active_quests.get(step["id"], false):
+			_complete_step(step)
+			break
+	for step in MUSEUM_CHAIN:
 		if step["gate"] == gate.id and active_quests.get(step["id"], false):
 			_complete_step(step)
 			break
@@ -50,6 +60,10 @@ func begin_sky_quests() -> void:
 	if not active_quests.has("sky_weather") and not completed_quests.has("sky_weather"):
 		active_quests["sky_weather"] = true
 
+func begin_museum_quests() -> void:
+	if not active_quests.has("museum_time") and not completed_quests.has("museum_time"):
+		active_quests["museum_time"] = true
+
 func _apply_reward(gate: LessonGate) -> void:
 	match gate.reward_type:
 		LessonGate.RewardType.WORLD_UNLOCK:
@@ -65,6 +79,8 @@ func _apply_reward(gate: LessonGate) -> void:
 	if gate.id == "lit_k1_owl_001":
 		GameState.unlock_world("sky_portal_open")
 		begin_sky_quests()
+	if gate.reward_value == "fog_cleared":
+		begin_museum_quests()
 
 func is_quest_active(quest_id: String) -> bool:
 	return active_quests.get(quest_id, false)
