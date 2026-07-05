@@ -19,7 +19,7 @@ npm run test-android    # USB device or emulator + adb
 | 2 | `npm run setup-java` | Portable JDK 17 → `.toolchain/jdk-17` |
 | 3 | `npm run setup-android-sdk` | cmdline-tools + platform-tools + **API 36** + build-tools **36.0.0** |
 | 4 | (auto) | `.toolchain/debug.keystore` |
-| 5 | (auto) | Merge Android paths into `%APPDATA%\Godot\editor_settings-4.6.tres` |
+| 5 | (auto) | Merge Android paths + debug/release keystore into `%APPDATA%\Godot\editor_settings-4.6.tres` |
 | 6 | `npm run generate-android-icons` | Launcher icons from web export icon |
 | 7 | `npm run check-android` | Verify prerequisites (incl. ETC2/ASTC project flag) |
 | 8 | `npm run export-android` | `dist/android/edu-rpg.apk` (+ mirror `build/android/`) |
@@ -51,4 +51,17 @@ GitHub Actions: `.github/workflows/export-android.yml` → **workflow_dispatch**
 
 ```powershell
 npm run check-all   # content + TTS + smoke + web HTTP
+npm run export-android
 ```
+
+## Optional: ETC2/ASTC texture reimport
+
+After enabling `import_etc2_astc` in `project.godot`:
+
+```powershell
+npm run reimport-textures
+```
+
+## Local APK signing note
+
+`export-android` sets `GODOT_ANDROID_KEYSTORE_RELEASE_*` to the debug keystore for local dev APKs. Use a separate release keystore (Bitwarden) before Play Store upload.

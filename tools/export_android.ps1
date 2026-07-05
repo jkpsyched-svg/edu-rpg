@@ -26,6 +26,15 @@ New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 $env:JAVA_HOME = Resolve-JavaHome
 $env:ANDROID_SDK_ROOT = $script:AndroidSdkRoot
 
+# Headless release export needs release keystore; use debug keystore for local dev APK.
+$ks = $script:DebugKeystore
+$env:GODOT_ANDROID_KEYSTORE_DEBUG_PATH = $ks
+$env:GODOT_ANDROID_KEYSTORE_DEBUG_USER = "androiddebugkey"
+$env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD = "android"
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = $ks
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_USER = "androiddebugkey"
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD = "android"
+
 Write-Host "Exporting Android APK..."
 & $script:GodotExe --headless --path $script:EduRpgRoot --export-release "Android" $apk 2>&1
 if ($LASTEXITCODE -ne 0) {

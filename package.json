@@ -20,6 +20,7 @@
     "serve-web": "pwsh -File tools/serve_web.ps1",
     "export-android": "pwsh -File tools/export_android.ps1",
     "test-android": "pwsh -File tools/android_device_test.ps1",
+    "reimport-textures": "pwsh -File tools/reimport_textures.ps1",
     "check-all": "pwsh -File tools/run_all_checks.ps1"
   }
 }

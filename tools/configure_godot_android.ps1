@@ -23,7 +23,10 @@ $lines = @(
     "export/android/java_sdk_path = `"$javaPath`"",
     "export/android/debug_keystore = `"$keystorePath`"",
     "export/android/debug_keystore_user = `"androiddebugkey`"",
-    "export/android/debug_keystore_pass = `"android`""
+    "export/android/debug_keystore_pass = `"android`"",
+    "export/android/release_keystore = `"$keystorePath`"",
+    "export/android/release_keystore_user = `"androiddebugkey`"",
+    "export/android/release_keystore_pass = `"android`""
 )
 
 if (-not (Test-Path $script:GodotEditorSettings)) {

@@ -66,3 +66,21 @@ function Resolve-SdkManager {
     if ($fallback) { return $fallback.FullName }
     return $null
 }
+
+$envFile = Join-Path $script:EduRpgRoot "config\toolchain.env"
+if (Test-Path $envFile) {
+    Get-Content $envFile | ForEach-Object {
+        $line = $_.Trim()
+        if (-not $line -or $line.StartsWith("#")) { return }
+        $eq = $line.IndexOf("=")
+        if ($eq -lt 1) { return }
+        $key = $line.Substring(0, $eq).Trim()
+        $val = $line.Substring($eq + 1).Trim()
+        if ($val.StartsWith('"') -and $val.EndsWith('"')) { $val = $val.Substring(1, $val.Length - 2) }
+        Set-Item -Path "Env:$key" -Value $val -ErrorAction SilentlyContinue
+    }
+    if ($env:EDU_RPG_ROOT) { $script:EduRpgRoot = $env:EDU_RPG_ROOT }
+    if ($env:EDU_RPG_GODOT) { $script:GodotExe = $env:EDU_RPG_GODOT }
+    if ($env:ANDROID_SDK_ROOT) { $script:AndroidSdkRoot = $env:ANDROID_SDK_ROOT }
+    if ($env:JAVA_HOME) { $script:JavaHome = $env:JAVA_HOME }
+}
