@@ -66,8 +66,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_handle_left_click(mb.position)
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+			_do_skill()
+	_handle_skill_slots(event)
 
 func _physics_process(delta: float) -> void:
+	SkillManager.tick_cooldowns(delta)
 	if _attack_cooldown > 0.0:
 		_attack_cooldown -= delta
 	if _ranged_root_timer > 0.0:
@@ -139,6 +143,62 @@ func _handle_left_click(screen_pos: Vector2) -> void:
 			_do_attack(enemy.global_position, enemy)
 			return
 	_try_nearest_gate_interact()
+
+func _handle_skill_slots(event: InputEvent) -> void:
+	if not event is InputEventKey:
+		return
+	var key := event as InputEventKey
+	if not key.pressed or key.echo:
+		return
+	const SLOT_ACTIONS := [
+		"skill_slot_1", "skill_slot_2", "skill_slot_3", "skill_slot_4", "skill_slot_5",
+	]
+	for i in SLOT_ACTIONS.size():
+		if not key.is_action(SLOT_ACTIONS[i]):
+			continue
+		if key.shift_pressed:
+			SkillManager.cycle_slot_assignment(i)
+			var sid: String = SkillManager.bar[i]
+			if not sid.is_empty():
+				attack_feedback.emit(
+					"F%d = %s" % [i + 1, SkillManager.label_for(sid, "en")],
+					"F%d = %s" % [i + 1, SkillManager.label_for(sid, "ko")],
+				)
+		else:
+			SkillManager.set_active_slot(i)
+			var active: String = SkillManager.get_active_skill_id()
+			if not active.is_empty():
+				attack_feedback.emit(
+					"Ready: %s (right-click)" % SkillManager.label_for(active, "en"),
+					"준비: %s (우클릭)" % SkillManager.label_for(active, "ko"),
+				)
+		break
+
+func _do_skill() -> void:
+	var mouse := get_viewport().get_mouse_position()
+	var hit := _raycast(mouse)
+	var enemy: Node = null
+	if not hit.is_empty():
+		enemy = _enemy_from_hit(hit)
+	var target_pos := _mouse_world_target()
+	var result: Dictionary = SkillManager.use_active_skill(self, target_pos, enemy)
+	var en: String = result.get("en", "No skill.")
+	var ko: String = result.get("ko", "스킬 없음.")
+	attack_feedback.emit(en, ko)
+	if not result.get("ok", false):
+		return
+	_face_toward(target_pos)
+	var root_time: float = float(result.get("root_time", 0.0))
+	if root_time > 0.0:
+		_ranged_root_timer = root_time
+	var skill_id: String = str(result.get("skill_id", ""))
+	var ctype: String = str(SkillManager.SKILLS.get(skill_id, {}).get("type", "melee"))
+	if ctype == "melee" or ctype == "melee_aoe":
+		_play("Hit_A" if anim != null and anim.has_animation("Hit_A") else "Idle")
+	elif ctype == "ranged":
+		_play("Idle")
+	elif ctype == "support":
+		_play("Idle")
 
 func _do_attack(target_pos: Vector3, enemy: Node = null) -> void:
 	_attack_cooldown = ATTACK_COOLDOWN

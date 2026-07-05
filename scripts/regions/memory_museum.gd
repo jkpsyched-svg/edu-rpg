@@ -49,8 +49,8 @@ func _ready() -> void:
 	GameState.unlock_changed.connect(_on_unlock_changed)
 	_apply_world_state()
 	ui.show_toast(
-		"클릭=대화/공격 · WASD · Space 점프 · Shift 공격 · Q 무기 · Ctrl 앉기",
-		"Click=talk/fight · WASD · Space jump · Shift attack · Q weapon · Ctrl crouch",
+		"F1–F5 스킬 · 우클릭 사용 · Shift+F1–F5 스킬 바꾸기 · 클릭 대화/공격 · WASD 이동",
+		"F1–F5 skills · Right-click use · Shift+F1–F5 swap skill · Click talk/fight · WASD move",
 	)
 
 func _build_gate_defs() -> void:

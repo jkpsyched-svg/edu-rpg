@@ -18,6 +18,8 @@ var gate_feedback: Label
 var gate_continue: Button
 var locale_button: Button
 var companion_row: HBoxContainer
+var skill_bar: HBoxContainer
+var _skill_slot_panels: Array[PanelContainer] = []
 
 var _gate_controller: Node
 var _companion_hint_shown := false
@@ -31,14 +33,19 @@ func _ready() -> void:
 	_gate_controller.answer_submitted.connect(_on_answer_submitted)
 	_build_hud()
 	_build_gate_panel()
+	_build_skill_bar()
 	_build_companion_row()
 	LocaleManager.locale_changed.connect(_refresh_hud)
 	GameState.stars_changed.connect(func(_s): _refresh_hud())
 	GameState.unlock_changed.connect(func(_u): _refresh_companion_row())
 	GameState.band_changed.connect(func(_b): _refresh_companion_row())
 	CompanionManager.ability_unlocked.connect(func(_a): _refresh_companion_row())
+	SkillManager.bar_changed.connect(_refresh_skill_bar)
+	SkillManager.active_slot_changed.connect(func(_s): _refresh_skill_bar())
+	SkillManager.skill_learned.connect(_on_skill_learned)
 	_refresh_hud()
 	_refresh_companion_row()
+	_refresh_skill_bar()
 
 func get_gate_controller() -> Node:
 	return _gate_controller
@@ -80,14 +87,14 @@ func _build_hud() -> void:
 	var help_btn := Button.new()
 	help_btn.text = "?"
 	help_btn.position = Vector2(1110, 12)
-	help_btn.tooltip_text = "WASD move · Click talk/fight · Space jump · Shift attack · Q weapon · Ctrl crouch"
+	help_btn.tooltip_text = "F1–F5 skills · Right-click use · Shift+F1–F5 change skill in slot"
 	help_btn.pressed.connect(_show_help)
 	add_child(help_btn)
 
 func _show_help() -> void:
 	show_toast(
-		"WASD 이동 · 클릭 대화/공격 · Space 점프 · Shift 공격 · Q 무기 · Ctrl 앉기",
-		"WASD move · Click talk/fight · Space jump · Shift attack · Q weapon · Ctrl crouch",
+		"F1–F5 스킬 선택 · 우클릭 스킬 사용 · Shift+F1–F5 슬롯에 스킬 바꾸기 · WASD 이동 · 클릭 대화/공격",
+		"F1–F5 pick skill slot · Right-click use skill · Shift+F1–F5 swap skill in slot · WASD move · Click talk/fight",
 	)
 
 func _refresh_hud() -> void:
@@ -205,9 +212,69 @@ func _on_answer_submitted(correct: bool) -> void:
 		show_toast("보상을 받았어요!", "You earned a reward!")
 	_refresh_companion_row()
 
+func _build_skill_bar() -> void:
+	skill_bar = HBoxContainer.new()
+	skill_bar.position = Vector2(340, 588)
+	skill_bar.add_theme_constant_override("separation", 8)
+	add_child(skill_bar)
+	_skill_slot_panels.clear()
+	for i in SkillManager.SLOT_COUNT:
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(112, 64)
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 6)
+		margin.add_theme_constant_override("margin_right", 6)
+		margin.add_theme_constant_override("margin_top", 4)
+		margin.add_theme_constant_override("margin_bottom", 4)
+		panel.add_child(margin)
+		var vbox := VBoxContainer.new()
+		vbox.add_theme_constant_override("separation", 2)
+		margin.add_child(vbox)
+		var key_lbl := Label.new()
+		key_lbl.name = "Key"
+		key_lbl.add_theme_font_size_override("font_size", 12)
+		key_lbl.text = "F%d" % (i + 1)
+		vbox.add_child(key_lbl)
+		var icon_lbl := Label.new()
+		icon_lbl.name = "Icon"
+		icon_lbl.add_theme_font_size_override("font_size", 22)
+		icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vbox.add_child(icon_lbl)
+		var name_lbl := Label.new()
+		name_lbl.name = "SkillName"
+		name_lbl.add_theme_font_size_override("font_size", 11)
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.clip_text = true
+		vbox.add_child(name_lbl)
+		skill_bar.add_child(panel)
+		_skill_slot_panels.append(panel)
+
+func _refresh_skill_bar() -> void:
+	if skill_bar == null:
+		return
+	for i in _skill_slot_panels.size():
+		var panel := _skill_slot_panels[i]
+		var skill_id: String = SkillManager.bar[i] if i < SkillManager.bar.size() else ""
+		var icon_lbl: Label = panel.find_child("Icon", true, false)
+		var name_lbl: Label = panel.find_child("SkillName", true, false)
+		if icon_lbl:
+			icon_lbl.text = SkillManager.icon_for(skill_id) if not skill_id.is_empty() else "·"
+		if name_lbl:
+			name_lbl.text = SkillManager.label_for(skill_id)
+		if i == SkillManager.active_slot:
+			panel.modulate = Color(1.0, 1.0, 0.75)
+		else:
+			panel.modulate = Color(0.82, 0.86, 0.92)
+
+func _on_skill_learned(skill_id: String) -> void:
+	var en := "Learned: %s! (Shift+F1–F5 to assign)" % SkillManager.label_for(skill_id, "en")
+	var ko := "배움: %s! (Shift+F1–F5로 슬롯에 넣기)" % SkillManager.label_for(skill_id, "ko")
+	show_toast(ko, en)
+	_refresh_skill_bar()
+
 func _build_companion_row() -> void:
 	companion_row = HBoxContainer.new()
-	companion_row.position = Vector2(16, 680)
+	companion_row.position = Vector2(16, 668)
 	companion_row.add_theme_constant_override("separation", 8)
 	add_child(companion_row)
 

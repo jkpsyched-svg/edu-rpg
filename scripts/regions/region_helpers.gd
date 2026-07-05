@@ -142,6 +142,7 @@ static func spawn_trouble(parent: Node3D, pos: Vector3, label: String = "👾 Tr
 	var enemy: Area3D = script.new()
 	enemy.label_text = label
 	enemy.position = pos
+	enemy.defeated.connect(func(): SkillManager.on_enemy_defeated())
 	parent.add_child(enemy)
 	return enemy
 

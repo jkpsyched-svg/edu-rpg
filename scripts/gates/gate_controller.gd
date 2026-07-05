@@ -70,6 +70,7 @@ func _grant_reward() -> void:
 	_set_phase(GatePhase.REWARD)
 	AudioManager.play_correct_sfx()
 	QuestManager.on_gate_completed(gate)
+	SkillManager.on_gate_completed(gate.id)
 	GameState.add_stars(5)
 
 func _set_phase(new_phase: GatePhase) -> void:

@@ -10,6 +10,7 @@ func save_game() -> void:
 		"version": 1,
 		"game_state": GameState.to_save_dict(),
 		"quests": QuestManager.to_save_dict(),
+		"skills": SkillManager.to_save_dict(),
 		"locale": LocaleManager.current_locale,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -33,6 +34,8 @@ func load_game() -> bool:
 		GameState.from_save_dict(data["game_state"])
 	if data.has("quests"):
 		QuestManager.from_save_dict(data["quests"])
+	if data.has("skills"):
+		SkillManager.from_save_dict(data["skills"])
 	if data.has("locale"):
 		LocaleManager.set_locale(str(data["locale"]))
 	loaded.emit()
@@ -49,3 +52,4 @@ func reset_save() -> void:
 	GameState.mastery.clear()
 	GameState.stars = 0
 	QuestManager.reset()
+	SkillManager.reset()

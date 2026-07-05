@@ -55,8 +55,8 @@ func _ready() -> void:
 	_apply_portal_state()
 	_apply_museum_portal_state()
 	ui.show_toast(
-		"클릭=대화/공격 · WASD 이동 · Space 점프 · Shift 공격 · Q 무기 · Ctrl 앉기",
-		"Click=talk/fight · WASD move · Space jump · Shift attack · Q weapon · Ctrl crouch",
+		"F1–F5 스킬 · 우클릭 사용 · Shift+F1–F5 스킬 바꾸기 · 클릭 대화/공격 · WASD 이동",
+		"F1–F5 skills · Right-click use · Shift+F1–F5 swap skill · Click talk/fight · WASD move",
 	)
 
 func _build_gate_defs() -> void:

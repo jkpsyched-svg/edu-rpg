@@ -26,6 +26,10 @@ func _check_autoloads(errors: Array[String]) -> void:
 		errors.append("CompanionManager autoload missing")
 	if RegionRouter == null:
 		errors.append("RegionRouter autoload missing")
+	if SkillManager == null:
+		errors.append("SkillManager autoload missing")
+	elif SkillManager.learned.size() < 2:
+		errors.append("SkillManager should start with at least 2 skills")
 
 func _check_gates(errors: Array[String]) -> void:
 	CurriculumManager.load_all_banks(true)
