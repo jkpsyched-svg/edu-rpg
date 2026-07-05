@@ -135,13 +135,16 @@ func _show_help() -> void:
 func _refresh_hud() -> void:
 	var band := LessonGate.age_band_to_string(GameState.age_band)
 	var region := RegionRouter.display_name(GameState.current_region, LocaleManager.current_locale)
-	var cls := CharacterManager.label_for("", LocaleManager.current_locale)
-	hud_label.text = "%s %s  |  ⭐ %d  |  %s  |  %s" % [
+	var loc := LocaleManager.current_locale
+	var cls := CharacterManager.label_for("", loc)
+	var role := CharacterManager.role_for("", loc)
+	hud_label.text = "%s %s (%s)  |  %s  |  ⭐ %d  |  %s" % [
 		CharacterManager.icon_for(),
 		cls,
+		role,
+		CharacterManager.build_summary("", loc),
 		GameState.stars,
 		region,
-		band,
 	]
 
 func _build_gate_panel() -> void:

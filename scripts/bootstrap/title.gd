@@ -44,7 +44,7 @@ func _ready() -> void:
 	vbox.add_child(class_grid)
 	for class_id in CharacterManager.CLASS_IDS:
 		class_grid.add_child(_class_button(class_id))
-	vbox.add_child(_class_hint())
+	vbox.add_child(_class_detail_panel())
 	vbox.add_child(_section("Age Band"))
 	vbox.add_child(_band_button("Foundations (Pre-K–1)", LessonGate.AgeBand.FOUNDATIONS))
 	vbox.add_child(_band_button("Explorers (Grades 2–3)", LessonGate.AgeBand.EXPLORERS))
@@ -80,19 +80,57 @@ func _section(text: String) -> Label:
 	l.add_theme_font_size_override("font_size", 18)
 	return l
 
-func _class_hint() -> Label:
-	var l := Label.new()
-	l.text = "%s %s selected" % [CharacterManager.icon_for(), CharacterManager.label_for()]
-	l.add_theme_font_size_override("font_size", 15)
-	l.name = "ClassHint"
-	CharacterManager.class_changed.connect(func(_id): l.text = "%s %s selected" % [CharacterManager.icon_for(), CharacterManager.label_for()])
-	return l
+func _class_detail_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = "ClassDetail"
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	panel.add_child(margin)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	margin.add_child(vbox)
+	var title_lbl := Label.new()
+	title_lbl.name = "ClassTitle"
+	title_lbl.add_theme_font_size_override("font_size", 17)
+	vbox.add_child(title_lbl)
+	var role_lbl := Label.new()
+	role_lbl.name = "ClassRole"
+	role_lbl.add_theme_font_size_override("font_size", 14)
+	role_lbl.modulate = Color(0.75, 0.85, 1.0)
+	vbox.add_child(role_lbl)
+	var tag_lbl := Label.new()
+	tag_lbl.name = "ClassTagline"
+	tag_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tag_lbl.add_theme_font_size_override("font_size", 13)
+	vbox.add_child(tag_lbl)
+	var stats_lbl := Label.new()
+	stats_lbl.name = "ClassStats"
+	stats_lbl.add_theme_font_size_override("font_size", 13)
+	stats_lbl.modulate = Color(0.9, 0.85, 0.55)
+	vbox.add_child(stats_lbl)
+	var refresh := func():
+		var loc := LocaleManager.current_locale
+		title_lbl.text = "%s %s" % [CharacterManager.icon_for(), CharacterManager.label_for("", loc)]
+		role_lbl.text = CharacterManager.role_for("", loc)
+		tag_lbl.text = CharacterManager.tagline_for("", loc)
+		stats_lbl.text = CharacterManager.build_summary("", loc)
+	refresh.call()
+	CharacterManager.class_changed.connect(func(_id): refresh.call())
+	LocaleManager.locale_changed.connect(func(_l): refresh.call())
+	return panel
 
 func _class_button(class_id: String) -> Button:
 	var btn := Button.new()
-	btn.text = "%s %s" % [CharacterManager.icon_for(class_id), CharacterManager.label_for(class_id, "en")]
+	btn.text = "%s %s" % [CharacterManager.icon_for(class_id), CharacterManager.label_for(class_id, LocaleManager.current_locale)]
 	btn.add_theme_font_size_override("font_size", 14)
-	btn.pressed.connect(func(): CharacterManager.set_class(class_id))
+	btn.tooltip_text = CharacterManager.tagline_for(class_id, "en")
+	btn.pressed.connect(func():
+		CharacterManager.set_class(class_id)
+		btn.text = "%s %s ✓" % [CharacterManager.icon_for(class_id), CharacterManager.label_for(class_id, LocaleManager.current_locale)]
+	)
 	return btn
 
 func _band_button(label: String, band: LessonGate.AgeBand) -> Button:

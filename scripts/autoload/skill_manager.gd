@@ -165,12 +165,12 @@ func use_skill(skill_id: String, player: Node3D, target_pos: Vector3, enemy: Nod
 	if def.is_empty():
 		return fail
 	var ctype: String = def.get("type", "melee")
-	var damage: int = int(def.get("damage", 1))
-	var range_: float = float(def.get("range", 2.5))
+	var damage: int = maxi(1, int(round(int(def.get("damage", 1)) * CharacterManager.power_mult())))
+	var range_: float = float(def.get("range", 2.5)) * CharacterManager.reach_mult()
 	var root_time: float = float(def.get("root_time", 0.0))
 	_cooldowns[skill_id] = float(def.get("cooldown", 0.5))
 	var vfx: String = str(def.get("vfx", ""))
-	var color: Color = def.get("color", Color.WHITE)
+	var color: Color = def.get("color", CharacterManager.accent_for())
 	var result := {
 		"ok": true,
 		"skill_id": skill_id,

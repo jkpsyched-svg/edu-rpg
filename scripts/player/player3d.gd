@@ -2,8 +2,8 @@ extends CharacterBody3D
 
 enum WeaponMode { MELEE, RANGED }
 
-const SPEED := 4.5
-const CROUCH_SPEED := 2.2
+const BASE_SPEED := 4.5
+const BASE_CROUCH_SPEED := 2.2
 const JUMP_VELOCITY := 5.5
 const GRAVITY := 18.0
 const ATTACK_COOLDOWN := 0.5
@@ -11,6 +11,7 @@ const RANGED_ROOT_TIME := 0.4
 const INTERACT_RANGE := 4.5
 const INTERACT_LAYER := 8
 const CombatVFX = preload("res://scripts/combat/combat_vfx.gd")
+const CharacterBuilder = preload("res://scripts/player/character_builder.gd")
 
 signal interact_requested(gate_id: String)
 signal dialog_requested(npc: Node)
@@ -38,6 +39,7 @@ func _ready() -> void:
 	cs.position.y = 0.7
 	add_child(cs)
 	_apply_character_visual(CharacterManager.current_class)
+	_apply_class_combat_profile(CharacterManager.current_class)
 	CharacterManager.class_changed.connect(_on_class_changed)
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 7.0, 6.0)
@@ -47,42 +49,40 @@ func _ready() -> void:
 
 func _on_class_changed(class_id: String) -> void:
 	_apply_character_visual(class_id)
+	_apply_class_combat_profile(class_id)
+
+func _apply_class_combat_profile(class_id: String) -> void:
+	var style := CharacterManager.combat_style(class_id)
+	if style in ["ranged", "magic", "summon", "breath"]:
+		weapon_mode = WeaponMode.RANGED
+	else:
+		weapon_mode = WeaponMode.MELEE
 
 func _apply_character_visual(class_id: String) -> void:
 	if model != null:
 		model.queue_free()
 		model = null
 		anim = null
-	var path := CharacterManager.model_path_for(class_id)
-	if not path.is_empty() and ResourceLoader.exists(path):
-		var scene: PackedScene = load(path)
-		model = scene.instantiate()
-		model.scale = Vector3(0.5, 0.5, 0.5)
-		add_child(model)
-		anim = model.find_child("AnimationPlayer", true, false)
-	else:
-		model = MeshInstance3D.new()
-		var mesh := CapsuleMesh.new()
-		mesh.radius = 0.38
-		mesh.height = 1.1
-		model.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = CharacterManager.color_for(class_id)
-		mat.emission_enabled = true
-		mat.emission = CharacterManager.color_for(class_id) * 0.35
-		model.material_override = mat
-		model.position.y = 0.7
-		add_child(model)
-		var badge := Label3D.new()
-		badge.text = CharacterManager.icon_for(class_id)
-		badge.font_size = 64
-		badge.position = Vector3(0, 1.35, 0)
-		badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		badge.pixel_size = 0.004
-		model.add_child(badge)
-	if model:
-		_model_base_y = model.position.y
-		_model_base_scale = model.scale
+	model = CharacterBuilder.build(class_id)
+	model.position.y = 0.0
+	add_child(model)
+	anim = model.find_child("AnimationPlayer", true, false)
+	if anim == null:
+		for child in model.get_children():
+			anim = child.find_child("AnimationPlayer", true, false)
+			if anim != null:
+				break
+	_model_base_y = model.position.y
+	_model_base_scale = model.scale
+
+func _move_speed() -> float:
+	return BASE_SPEED * CharacterManager.speed_mult()
+
+func _crouch_speed() -> float:
+	return BASE_CROUCH_SPEED * CharacterManager.speed_mult()
+
+func _attack_damage() -> int:
+	return maxi(1, int(round(CharacterManager.power_mult())))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -126,7 +126,7 @@ func _physics_process(delta: float) -> void:
 	var rooted := _ranged_root_timer > 0.0
 	if not rooted:
 		var dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		var speed := CROUCH_SPEED if _is_crouching else SPEED
+		var speed := _crouch_speed() if _is_crouching else _move_speed()
 		velocity.x = dir.x * speed
 		velocity.z = dir.y * speed
 		if dir.length() > 0.05:
@@ -242,7 +242,7 @@ func _do_attack(target_pos: Vector3, enemy: Node = null) -> void:
 	_face_toward(target_pos)
 	var cls := CharacterManager.current_class
 	var vfx := "slash_arc"
-	var color := CharacterManager.color_for(cls)
+	var color := CharacterManager.accent_for(cls)
 	if weapon_mode == WeaponMode.RANGED or cls == "elf":
 		vfx = "arrow"
 		_ranged_root_timer = RANGED_ROOT_TIME
@@ -254,12 +254,13 @@ func _do_attack(target_pos: Vector3, enemy: Node = null) -> void:
 	var world := get_parent()
 	if world is Node3D:
 		CombatVFX.spawn(world, vfx, global_position, target_pos, color)
+	var dmg := _attack_damage()
 	if enemy != null and enemy.has_method("take_hit"):
-		enemy.take_hit(1)
+		enemy.take_hit(dmg)
 	elif enemy == null:
-		var hit_enemy := _enemy_in_range(target_pos, 2.5)
+		var hit_enemy := _enemy_in_range(target_pos, 2.5 * CharacterManager.reach_mult())
 		if hit_enemy != null and hit_enemy.has_method("take_hit"):
-			hit_enemy.take_hit(1)
+			hit_enemy.take_hit(dmg)
 
 func _try_nearest_gate_interact() -> void:
 	var best_id := ""
