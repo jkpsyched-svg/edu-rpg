@@ -8,9 +8,18 @@
     "validate-one": "node tools/validate_quiz_csv.mjs",
     "stamp-voice": "node tools/stamp_voice_paths.mjs",
     "generate-tts": "pwsh -File tools/generate_tts_audio.ps1",
+    "check-android": "pwsh -File tools/check_android_prereqs.ps1",
+    "setup-java": "pwsh -File tools/setup_java.ps1",
+    "setup-android-sdk": "pwsh -File tools/setup_android_sdk.ps1",
+    "setup-godot-templates": "pwsh -File tools/setup_godot_templates.ps1",
+    "setup-android": "pwsh -File tools/setup_android_all.ps1",
+    "generate-android-icons": "pwsh -File tools/generate_android_icons.ps1",
+    "install-android-template": "pwsh -File tools/install_android_build_template.ps1",
+    "export-web": "pwsh -File tools/export_web.ps1",
     "verify-web": "pwsh -File tools/verify_web_build.ps1",
     "serve-web": "pwsh -File tools/serve_web.ps1",
     "export-android": "pwsh -File tools/export_android.ps1",
-    "test-android": "pwsh -File tools/android_device_test.ps1"
+    "test-android": "pwsh -File tools/android_device_test.ps1",
+    "check-all": "pwsh -File tools/run_all_checks.ps1"
   }
 }

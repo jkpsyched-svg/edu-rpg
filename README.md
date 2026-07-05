@@ -35,25 +35,27 @@ npm run validate-tts     # 37 gates × KO/EN file existence check
 npm run generate-tts     # 37 gates × KO/EN (Windows SAPI + ffmpeg)
 ```
 
-## Phase 6 — Web verify · Android · device test
+## Phase 6 — Toolchain (one-time setup)
 
 ```powershell
-# HTTP smoke (index.html / wasm / pck reachable)
-npm run verify-web
-
-# Play in browser (manual)
-npm run serve-web        # http://127.0.0.1:8765/
-
-# Android APK (needs Godot export templates + Android SDK in Editor)
-npm run export-android
-
-# Install to USB device / emulator (needs adb)
-npm run test-android
+npm run setup-android    # templates + Java 17 + Android SDK + Godot paths + keystore
+npm run check-android    # verify prerequisites
 ```
 
-CI: [export-web.yml](.github/workflows/export-web.yml) · [export-android.yml](.github/workflows/export-android.yml)
+## Phase 6 — Build · verify · device test
 
-Local Android SDK setup: [docs/android_local_setup.md](docs/android_local_setup.md)
+```powershell
+npm run check-all        # content + TTS + Godot smoke + web HTTP
+npm run export-web       # build/web/
+npm run verify-web
+npm run serve-web        # http://127.0.0.1:8765/
+
+npm run export-android   # build/android/edu-rpg.apk
+npm run test-android     # adb install + launch (device required)
+```
+
+Step-by-step Android guide: [docs/android_local_setup.md](docs/android_local_setup.md)  
+CI: [export-web.yml](.github/workflows/export-web.yml) · [export-android.yml](.github/workflows/export-android.yml)
 
 ## KayKit Assets
 

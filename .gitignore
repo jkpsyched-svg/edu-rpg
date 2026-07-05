@@ -2,9 +2,11 @@
 .import/
 *.translation
 build/
+dist/
 user://
 .DS_Store
 Thumbs.db
 node_modules/
 assets/kaykit/KayKit-*/
 audio/tts/**/*.wav
+.toolchain/

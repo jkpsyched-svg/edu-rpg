@@ -23,6 +23,10 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Install Android SDK 36 (Godot 4.6.3 target)
+        run: |
+          yes | sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
       - name: Install Godot 4.6 + export templates
         run: |
           GODOT_VERSION=4.6-stable

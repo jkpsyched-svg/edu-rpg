@@ -1,34 +1,54 @@
-# Android local export setup
+# Android local export — step-by-step
 
-Local `npm run export-android` requires Godot Editor configuration (one-time).
+Automated scripts install each piece in order. Run once, then export.
 
-## Prerequisites
-
-1. **Godot 4.6.3** with **Export Templates** (Editor → Manage Export Templates)
-2. **Java JDK 17** (`JAVA_HOME` set)
-3. **Android SDK** with `platform-tools`, `build-tools`, and at least one platform (API 33+)
-
-Install SDK via [Android Studio](https://developer.android.com/studio) or `android-actions/setup-android` on CI.
-
-## Godot Editor paths
-
-Editor → Editor Settings → Export → Android:
-
-| Setting | Example |
-|---------|---------|
-| Android SDK Path | `C:\Users\<you>\AppData\Local\Android\Sdk` |
-| Java SDK Path | `C:\Program Files\Eclipse Adoptium\jdk-17` |
-
-## Export & device test
+## One command (recommended)
 
 ```powershell
 cd C:\AI_WORK\edu-rpg
-npm run export-android    # build/android/edu-rpg.apk
-npm run test-android      # needs adb + USB debugging
+npm run setup-android
+npm run export-android
+npm run test-android    # USB device or emulator + adb
 ```
+
+## Manual steps (same order)
+
+| Step | Script | What it does |
+|------|--------|----------------|
+| 1 | `npm run setup-godot-templates` | Godot 4.6.3 export templates → `%APPDATA%\Godot\export_templates\` |
+| 2 | `npm run setup-java` | Portable JDK 17 → `.toolchain/jdk-17` |
+| 3 | `npm run setup-android-sdk` | cmdline-tools + platform-tools + **API 36** + build-tools **36.0.0** |
+| 4 | (auto) | `.toolchain/debug.keystore` |
+| 5 | (auto) | Merge Android paths into `%APPDATA%\Godot\editor_settings-4.6.tres` |
+| 6 | `npm run generate-android-icons` | Launcher icons from web export icon |
+| 7 | `npm run check-android` | Verify prerequisites (incl. ETC2/ASTC project flag) |
+| 8 | `npm run export-android` | `dist/android/edu-rpg.apk` (+ mirror `build/android/`) |
+| 9 | `npm run test-android` | `adb install -r` + launch |
+
+## Godot 4.6.3 Android requirements
+
+| Requirement | Where |
+|-------------|--------|
+| Target SDK **36** | Godot `android_release.apk` template |
+| `textures/vram_compression/import_etc2_astc=true` | `project.godot` (required on Windows) |
+| `config/name` = ASCII identifier only | `project.godot` (no spaces/em dash) |
+| Launcher icons 192 + 432 adaptive | `assets/export/android_icons/` |
+
+## Environment variables (optional overrides)
+
+| Variable | Default |
+|----------|---------|
+| `JAVA_HOME` | `.toolchain/jdk-17` after setup-java |
+| `ANDROID_SDK_ROOT` | `%LOCALAPPDATA%\Android\Sdk` |
+| `EDU_RPG_GODOT` | KidOS bundled Godot 4.6.3 console exe |
+| `EDU_RPG_ROOT` | Repo root |
 
 ## CI fallback
 
-If local SDK is not configured, trigger GitHub Actions:
+GitHub Actions: `.github/workflows/export-android.yml` → **workflow_dispatch** → artifact `edu-rpg-android`.
 
-`.github/workflows/export-android.yml` → **workflow_dispatch** → download `edu-rpg-android` artifact.
+## Full validation pipeline
+
+```powershell
+npm run check-all   # content + TTS + smoke + web HTTP
+```
