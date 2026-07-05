@@ -19,7 +19,14 @@ var gate_continue: Button
 var locale_button: Button
 var companion_row: HBoxContainer
 var skill_bar: HBoxContainer
+var dialog_panel: PanelContainer
+var dialog_title: Label
+var dialog_body: Label
+var dialog_next: Button
 var _skill_slot_panels: Array[PanelContainer] = []
+var _dialog_lines: PackedStringArray = []
+var _dialog_index := 0
+var _dialog_npc: Node = null
 
 var _gate_controller: Node
 var _companion_hint_shown := false
@@ -34,8 +41,10 @@ func _ready() -> void:
 	_build_hud()
 	_build_gate_panel()
 	_build_skill_bar()
+	_build_dialog_panel()
 	_build_companion_row()
 	LocaleManager.locale_changed.connect(_refresh_hud)
+	CharacterManager.class_changed.connect(func(_c): _refresh_hud())
 	GameState.stars_changed.connect(func(_s): _refresh_hud())
 	GameState.unlock_changed.connect(func(_u): _refresh_companion_row())
 	GameState.band_changed.connect(func(_b): _refresh_companion_row())
@@ -54,6 +63,32 @@ func show_toast(ko: String, en: String) -> void:
 	toast_label.text = ko if LocaleManager.is_korean() else en
 	var t := get_tree().create_timer(2.5)
 	t.timeout.connect(func(): toast_label.text = "")
+
+func show_dialog(npc: Node) -> void:
+	if npc == null or not npc.has_method("get_dialog_lines"):
+		return
+	_dialog_npc = npc
+	_dialog_lines = npc.get_dialog_lines()
+	_dialog_index = 0
+	dialog_panel.visible = true
+	dialog_title.text = npc.get_display_name() if npc.has_method("get_display_name") else "NPC"
+	_advance_dialog_line()
+
+func close_dialog() -> void:
+	dialog_panel.visible = false
+	_dialog_npc = null
+	_dialog_lines = []
+	_dialog_index = 0
+
+func _advance_dialog_line() -> void:
+	if _dialog_index >= _dialog_lines.size():
+		close_dialog()
+		return
+	dialog_body.text = _dialog_lines[_dialog_index]
+	_dialog_index += 1
+	dialog_next.text = "Next" if not LocaleManager.is_korean() else "다음"
+	if _dialog_index >= _dialog_lines.size():
+		dialog_next.text = "Close" if not LocaleManager.is_korean() else "닫기"
 
 func open_gate(gate: LessonGate) -> void:
 	_companion_hint_shown = false
@@ -94,17 +129,19 @@ func _build_hud() -> void:
 func _show_help() -> void:
 	show_toast(
 		"F1–F5 스킬 선택 · 우클릭 스킬 사용 · Shift+F1–F5 슬롯에 스킬 바꾸기 · WASD 이동 · 클릭 대화/공격",
-		"F1–F5 pick skill slot · Right-click use skill · Shift+F1–F5 swap skill in slot · WASD move · Click talk/fight",
+		"Pick class on title · F1–F5 skills · Right-click VFX attack · Click/E talk to NPCs · WASD move",
 	)
 
 func _refresh_hud() -> void:
 	var band := LessonGate.age_band_to_string(GameState.age_band)
 	var region := RegionRouter.display_name(GameState.current_region, LocaleManager.current_locale)
-	hud_label.text = "⭐ %d  |  %s  |  %s  |  %s" % [
+	var cls := CharacterManager.label_for("", LocaleManager.current_locale)
+	hud_label.text = "%s %s  |  ⭐ %d  |  %s  |  %s" % [
+		CharacterManager.icon_for(),
+		cls,
 		GameState.stars,
 		region,
 		band,
-		"한국어" if LocaleManager.is_korean() else "English",
 	]
 
 func _build_gate_panel() -> void:
@@ -211,6 +248,36 @@ func _on_answer_submitted(correct: bool) -> void:
 	if correct:
 		show_toast("보상을 받았어요!", "You earned a reward!")
 	_refresh_companion_row()
+
+func _build_dialog_panel() -> void:
+	dialog_panel = PanelContainer.new()
+	dialog_panel.position = Vector2(220, 460)
+	dialog_panel.custom_minimum_size = Vector2(840, 110)
+	dialog_panel.visible = false
+	add_child(dialog_panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	dialog_panel.add_child(margin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	margin.add_child(row)
+	var text_col := VBoxContainer.new()
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text_col)
+	dialog_title = Label.new()
+	dialog_title.add_theme_font_size_override("font_size", 18)
+	text_col.add_child(dialog_title)
+	dialog_body = Label.new()
+	dialog_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialog_body.add_theme_font_size_override("font_size", 22)
+	text_col.add_child(dialog_body)
+	dialog_next = Button.new()
+	dialog_next.custom_minimum_size = Vector2(90, 48)
+	dialog_next.pressed.connect(_advance_dialog_line)
+	row.add_child(dialog_next)
 
 func _build_skill_bar() -> void:
 	skill_bar = HBoxContainer.new()

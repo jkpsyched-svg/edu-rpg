@@ -80,7 +80,7 @@ static func add_gate_trigger(
 	body.collision_mask = 0
 	var bcs := CollisionShape3D.new()
 	var bsh := BoxShape3D.new()
-	bsh.size = Vector3(1.4, 1.8, 1.4)
+	bsh.size = Vector3(2.0, 2.4, 2.0)
 	bcs.shape = bsh
 	body.add_child(bcs)
 	parent.add_child(body)
@@ -104,7 +104,8 @@ static func wire_player(
 	player: CharacterBody3D,
 	on_gate: Callable,
 	on_portal: Callable = Callable(),
-	on_combat_msg: Callable = Callable()
+	on_combat_msg: Callable = Callable(),
+	on_dialog: Callable = Callable()
 ) -> void:
 	if player == null:
 		return
@@ -114,6 +115,28 @@ static func wire_player(
 		player.portal_requested.connect(func(region_id: String): on_portal.call(region_id))
 	if on_combat_msg.is_valid() and player.has_signal("attack_feedback"):
 		player.attack_feedback.connect(func(en: String, ko: String): on_combat_msg.call(en, ko))
+	if on_dialog.is_valid() and player.has_signal("dialog_requested"):
+		player.dialog_requested.connect(func(npc: Node): on_dialog.call(npc))
+
+static func spawn_dialog_npc(
+	parent: Node3D,
+	pos: Vector3,
+	name_en: String,
+	name_ko: String,
+	icon: String,
+	lines_en: PackedStringArray,
+	lines_ko: PackedStringArray
+) -> StaticBody3D:
+	var script := load("res://scripts/npc/dialog_npc.gd")
+	var npc: StaticBody3D = script.new()
+	npc.npc_name_en = name_en
+	npc.npc_name_ko = name_ko
+	npc.icon = icon
+	npc.lines_en = lines_en
+	npc.lines_ko = lines_ko
+	npc.position = pos
+	parent.add_child(npc)
+	return npc
 
 static func add_click_portal(parent: Node3D, pos: Vector3, region_id: String, label: String, color: Color) -> void:
 	add_box(parent, pos, Vector3(2.5, 3, 0.5), color, false)

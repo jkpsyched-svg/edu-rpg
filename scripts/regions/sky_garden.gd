@@ -3,8 +3,6 @@ extends Node3D
 const LessonGate = preload("res://scripts/resources/lesson_gate.gd")
 const GameUI = preload("res://scripts/ui/game_ui.gd")
 const RegionHelpers = preload("res://scripts/regions/region_helpers.gd")
-const AmbientNPC = preload("res://scripts/npc/ambient_npc.gd")
-
 const KAYKIT := "res://assets/kaykit/shipped/"
 
 const GATE_LAYOUT := {
@@ -32,12 +30,12 @@ func _ready() -> void:
 	RegionHelpers.setup_sky_light(self, Color(0.65, 0.82, 0.95))
 	RegionHelpers.bake_navmesh(self)
 	_build_garden()
-	_spawn_player()
 	_build_gate_defs()
-	_spawn_gates()
-	_spawn_npcs()
 	ui = GameUI.new()
 	add_child(ui)
+	_spawn_gates()
+	_spawn_npcs()
+	_spawn_player()
 	ui.get_gate_controller().gate_closed.connect(_on_gate_closed)
 	ui.gate_continue_pressed.connect(_on_gate_reward_applied)
 	GameState.unlock_changed.connect(_on_unlock_changed)
@@ -98,7 +96,8 @@ func _spawn_player() -> void:
 	player = scene.instantiate()
 	player.position = Vector3(0, 0, 6)
 	add_child(player)
-	RegionHelpers.wire_player(player, _try_open_gate, _on_portal_travel, func(en, _ko): ui.show_toast(_ko, en))
+	RegionHelpers.wire_player(player, _try_open_gate, _on_portal_travel,
+		func(en, _ko): ui.show_toast(_ko, en), func(npc): ui.show_dialog(npc))
 
 func _spawn_gates() -> void:
 	for def in _gate_defs:
@@ -106,16 +105,12 @@ func _spawn_gates() -> void:
 
 func _spawn_npcs() -> void:
 	RegionHelpers.spawn_trouble(self, Vector3(0, 0, -6), "🌫️ Fog Pest")
-	var guide := AmbientNPC.new()
-	guide.label_text = "🧚 Guide"
-	guide.patrol_points = [Vector3(-4, 0, 0), Vector3(4, 0, 0), Vector3(4, 0, 6), Vector3(-4, 0, 6)]
-	guide.position = Vector3(-4, 0, 0)
-	add_child(guide)
-	var keeper := AmbientNPC.new()
-	keeper.label_text = "🌱 Keeper"
-	keeper.patrol_points = [Vector3(6, 0, -4), Vector3(2, 0, -6)]
-	keeper.position = Vector3(6, 0, -4)
-	add_child(keeper)
+	RegionHelpers.spawn_dialog_npc(self, Vector3(-4, 0, 0), "Sky Guide", "하늘 안내자", "🧚",
+		PackedStringArray(["Clouds hide lesson gates.", "Wizard and Elf skills look great here!", "Click me or press E to talk."]),
+		PackedStringArray(["구름 뒤에 수업 게이트가 있어요.", "마법사·엘프 스킬이 잘 어울려요!", "클릭하거나 E로 대화하세요."]))
+	RegionHelpers.spawn_dialog_npc(self, Vector3(6, 0, -4), "Garden Keeper", "정원 지기", "🌱",
+		PackedStringArray(["Clear fog pests with skills!", "Summoners can call spirits to help.", "Explore new maps from the harbor portals."]),
+		PackedStringArray(["스킬로 안개 해충을 없애세요!", "서모너는 정령을 소환해요.", "항구 포탈로 새 맵을 탐험하세요."]))
 
 func _on_portal_travel(region_id: String) -> void:
 	if region_id == "sunlit_harbor":
@@ -133,7 +128,7 @@ func _try_nearest_gate() -> void:
 	if player == null:
 		return
 	var best_id := ""
-	var best_dist := 2.5
+	var best_dist := 4.5
 	for def in _gate_defs:
 		var gate_id: String = def["id"]
 		if GameState.is_gate_complete(gate_id):

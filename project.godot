@@ -26,6 +26,7 @@ QuestManager="*res://scripts/autoload/quest_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 RegionRouter="*res://scripts/autoload/region_router.gd"
 CompanionManager="*res://scripts/autoload/companion_manager.gd"
+CharacterManager="*res://scripts/autoload/character_manager.gd"
 SkillManager="*res://scripts/autoload/skill_manager.gd"
 
 [display]

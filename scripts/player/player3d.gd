@@ -8,10 +8,12 @@ const JUMP_VELOCITY := 5.5
 const GRAVITY := 18.0
 const ATTACK_COOLDOWN := 0.5
 const RANGED_ROOT_TIME := 0.4
-const INTERACT_RANGE := 3.0
-const KNIGHT := "res://assets/kaykit/shipped/Knight.glb"
+const INTERACT_RANGE := 4.5
+const INTERACT_LAYER := 8
+const CombatVFX = preload("res://scripts/combat/combat_vfx.gd")
 
 signal interact_requested(gate_id: String)
+signal dialog_requested(npc: Node)
 signal portal_requested(region_id: String)
 signal attack_feedback(message_en: String, message_ko: String)
 
@@ -35,8 +37,25 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = 0.7
 	add_child(cs)
-	if ResourceLoader.exists(KNIGHT):
-		var scene: PackedScene = load(KNIGHT)
+	_apply_character_visual(CharacterManager.current_class)
+	CharacterManager.class_changed.connect(_on_class_changed)
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 7.0, 6.0)
+	camera.rotation_degrees = Vector3(-48, 0, 0)
+	camera.current = true
+	add_child(camera)
+
+func _on_class_changed(class_id: String) -> void:
+	_apply_character_visual(class_id)
+
+func _apply_character_visual(class_id: String) -> void:
+	if model != null:
+		model.queue_free()
+		model = null
+		anim = null
+	var path := CharacterManager.model_path_for(class_id)
+	if not path.is_empty() and ResourceLoader.exists(path):
+		var scene: PackedScene = load(path)
 		model = scene.instantiate()
 		model.scale = Vector3(0.5, 0.5, 0.5)
 		add_child(model)
@@ -44,22 +63,26 @@ func _ready() -> void:
 	else:
 		model = MeshInstance3D.new()
 		var mesh := CapsuleMesh.new()
-		mesh.radius = 0.35
-		mesh.height = 1.0
+		mesh.radius = 0.38
+		mesh.height = 1.1
 		model.mesh = mesh
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.45, 0.75, 0.95)
+		mat.albedo_color = CharacterManager.color_for(class_id)
+		mat.emission_enabled = true
+		mat.emission = CharacterManager.color_for(class_id) * 0.35
 		model.material_override = mat
 		model.position.y = 0.7
 		add_child(model)
+		var badge := Label3D.new()
+		badge.text = CharacterManager.icon_for(class_id)
+		badge.font_size = 64
+		badge.position = Vector3(0, 1.35, 0)
+		badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		badge.pixel_size = 0.004
+		model.add_child(badge)
 	if model:
 		_model_base_y = model.position.y
 		_model_base_scale = model.scale
-	camera = Camera3D.new()
-	camera.position = Vector3(0, 7.0, 6.0)
-	camera.rotation_degrees = Vector3(-48, 0, 0)
-	camera.current = true
-	add_child(camera)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -77,6 +100,9 @@ func _physics_process(delta: float) -> void:
 	if _ranged_root_timer > 0.0:
 		_ranged_root_timer -= delta
 
+	if Input.is_action_just_pressed("interact"):
+		_try_nearest_interact()
+
 	_is_crouching = Input.is_action_pressed("crouch")
 	_apply_crouch_pose()
 
@@ -90,8 +116,8 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("weapon_switch"):
 		weapon_mode = WeaponMode.RANGED if weapon_mode == WeaponMode.MELEE else WeaponMode.MELEE
-		var en := "Ranged (Shift = stand & shoot)" if weapon_mode == WeaponMode.RANGED else "Melee (Shift = slash)"
-		var ko := "원거리 (Shift = 제자리 공격)" if weapon_mode == WeaponMode.RANGED else "근거리 (Shift = 베기)"
+		var en := "Ranged (Shift = shoot)" if weapon_mode == WeaponMode.RANGED else "Melee (Shift = slash)"
+		var ko := "원거리 (Shift = 사격)" if weapon_mode == WeaponMode.RANGED else "근거리 (Shift = 베기)"
 		attack_feedback.emit(en, ko)
 
 	if Input.is_action_just_pressed("attack") and _attack_cooldown <= 0.0:
@@ -127,11 +153,15 @@ func _apply_crouch_pose() -> void:
 		model.scale = _model_base_scale
 
 func _handle_left_click(screen_pos: Vector2) -> void:
-	var hit := _raycast(screen_pos)
+	var hit := _interact_raycast(screen_pos)
 	if not hit.is_empty():
 		var gate_id := _meta_from_hit(hit, "gate_id")
 		if gate_id != "":
 			interact_requested.emit(gate_id)
+			return
+		var npc := _npc_from_hit(hit)
+		if npc != null:
+			dialog_requested.emit(npc)
 			return
 		var region_id := _meta_from_hit(hit, "region")
 		if region_id != "":
@@ -142,6 +172,13 @@ func _handle_left_click(screen_pos: Vector2) -> void:
 			_face_toward(enemy.global_position)
 			_do_attack(enemy.global_position, enemy)
 			return
+	_try_nearest_interact()
+
+func _try_nearest_interact() -> void:
+	var npc := _nearest_npc(INTERACT_RANGE)
+	if npc != null:
+		dialog_requested.emit(npc)
+		return
 	_try_nearest_gate_interact()
 
 func _handle_skill_slots(event: InputEvent) -> void:
@@ -176,7 +213,7 @@ func _handle_skill_slots(event: InputEvent) -> void:
 
 func _do_skill() -> void:
 	var mouse := get_viewport().get_mouse_position()
-	var hit := _raycast(mouse)
+	var hit := _interact_raycast(mouse)
 	var enemy: Node = null
 	if not hit.is_empty():
 		enemy = _enemy_from_hit(hit)
@@ -193,27 +230,34 @@ func _do_skill() -> void:
 		_ranged_root_timer = root_time
 	var skill_id: String = str(result.get("skill_id", ""))
 	var ctype: String = str(SkillManager.SKILLS.get(skill_id, {}).get("type", "melee"))
-	if ctype == "melee" or ctype == "melee_aoe":
+	if ctype in ["melee", "melee_aoe", "summon", "summon_aoe"]:
 		_play("Hit_A" if anim != null and anim.has_animation("Hit_A") else "Idle")
 	elif ctype == "ranged":
 		_play("Idle")
-	elif ctype == "support":
+	else:
 		_play("Idle")
 
 func _do_attack(target_pos: Vector3, enemy: Node = null) -> void:
 	_attack_cooldown = ATTACK_COOLDOWN
 	_face_toward(target_pos)
-	if weapon_mode == WeaponMode.RANGED:
+	var cls := CharacterManager.current_class
+	var vfx := "slash_arc"
+	var color := CharacterManager.color_for(cls)
+	if weapon_mode == WeaponMode.RANGED or cls == "elf":
+		vfx = "arrow"
 		_ranged_root_timer = RANGED_ROOT_TIME
 		_play("Idle")
-		attack_feedback.emit("Pew! (standing shot)", "쏴! (제자리 공격)")
+		attack_feedback.emit("Shot!", "사격!")
 	else:
 		_play("Hit_A" if anim != null and anim.has_animation("Hit_A") else "Idle")
 		attack_feedback.emit("Slash!", "베기!")
+	var world := get_parent()
+	if world is Node3D:
+		CombatVFX.spawn(world, vfx, global_position, target_pos, color)
 	if enemy != null and enemy.has_method("take_hit"):
 		enemy.take_hit(1)
 	elif enemy == null:
-		var hit_enemy := _enemy_in_range(target_pos, 2.2)
+		var hit_enemy := _enemy_in_range(target_pos, 2.5)
 		if hit_enemy != null and hit_enemy.has_method("take_hit"):
 			hit_enemy.take_hit(1)
 
@@ -233,6 +277,29 @@ func _try_nearest_gate_interact() -> void:
 	if not best_id.is_empty():
 		interact_requested.emit(best_id)
 
+func _nearest_npc(radius: float) -> Node:
+	var best: Node = null
+	var best_dist := radius
+	for node in get_tree().get_nodes_in_group("dialog_npc"):
+		if not node is Node3D:
+			continue
+		var dist: float = global_position.distance_to((node as Node3D).global_position)
+		if dist < best_dist:
+			best_dist = dist
+			best = node
+	return best
+
+func _interact_raycast(screen_pos: Vector2) -> Dictionary:
+	if camera == null:
+		return {}
+	var from := camera.project_ray_origin(screen_pos)
+	var to := from + camera.project_ray_normal(screen_pos) * 80.0
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	query.collision_mask = INTERACT_LAYER
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
 func _raycast(screen_pos: Vector2) -> Dictionary:
 	if camera == null:
 		return {}
@@ -250,6 +317,14 @@ func _meta_from_hit(hit: Dictionary, key: String) -> String:
 			return str(node.get_meta(key))
 		node = node.get_parent()
 	return ""
+
+func _npc_from_hit(hit: Dictionary) -> Node:
+	var node: Node = hit.get("collider")
+	while node != null:
+		if node.is_in_group("dialog_npc"):
+			return node
+		node = node.get_parent()
+	return null
 
 func _enemy_from_hit(hit: Dictionary) -> Node:
 	var node: Node = hit.get("collider")

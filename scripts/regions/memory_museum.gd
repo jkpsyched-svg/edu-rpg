@@ -3,8 +3,6 @@ extends Node3D
 const LessonGate = preload("res://scripts/resources/lesson_gate.gd")
 const GameUI = preload("res://scripts/ui/game_ui.gd")
 const RegionHelpers = preload("res://scripts/regions/region_helpers.gd")
-const AmbientNPC = preload("res://scripts/npc/ambient_npc.gd")
-
 const KAYKIT := "res://assets/kaykit/shipped/"
 
 const GATE_LAYOUT := {
@@ -38,12 +36,12 @@ func _ready() -> void:
 	RegionHelpers.setup_sky_light(self, Color(0.72, 0.68, 0.82))
 	RegionHelpers.bake_navmesh(self)
 	_build_museum()
-	_spawn_player()
 	_build_gate_defs()
-	_spawn_gates()
-	_spawn_npcs()
 	ui = GameUI.new()
 	add_child(ui)
+	_spawn_gates()
+	_spawn_npcs()
+	_spawn_player()
 	ui.get_gate_controller().gate_closed.connect(_on_gate_closed)
 	ui.gate_continue_pressed.connect(_on_gate_reward_applied)
 	GameState.unlock_changed.connect(_on_unlock_changed)
@@ -75,6 +73,8 @@ func _build_museum() -> void:
 	RegionHelpers.add_prop_glb(self, KAYKIT + "banner_shield_blue.gltf.glb", Vector3(-6, 0, -10), Vector3(0.9, 0.9, 0.9))
 	RegionHelpers.add_prop_glb(self, KAYKIT + "barrel_small_stack.gltf.glb", Vector3(8, 0, -8), Vector3(0.8, 0.8, 0.8))
 	_add_portal(Vector3(0, 0.5, -14), "sky_garden", "☁️ Sky Garden")
+	_add_portal(Vector3(14, 0.5, 0), "ember_fortress", "🔥 Fortress")
+	_add_portal(Vector3(-14, 0.5, 0), "whisper_woods", "🌲 Woods")
 
 func _add_portal(pos: Vector3, region_id: String, label: String) -> void:
 	RegionHelpers.add_click_portal(self, pos, region_id, label, Color(0.65, 0.75, 0.95))
@@ -83,7 +83,8 @@ func _spawn_player() -> void:
 	player = load("res://scenes/player/Player3D.tscn").instantiate()
 	player.position = Vector3(0, 0, 4)
 	add_child(player)
-	RegionHelpers.wire_player(player, _try_open_gate, _on_portal_travel, func(en, _ko): ui.show_toast(_ko, en))
+	RegionHelpers.wire_player(player, _try_open_gate, _on_portal_travel,
+		func(en, _ko): ui.show_toast(_ko, en), func(npc): ui.show_dialog(npc))
 
 func _spawn_gates() -> void:
 	for def in _gate_defs:
@@ -91,11 +92,9 @@ func _spawn_gates() -> void:
 
 func _spawn_npcs() -> void:
 	RegionHelpers.spawn_trouble(self, Vector3(3, 0, -5), "👾 Clock Gremlin")
-	var curator := AmbientNPC.new()
-	curator.label_text = "🏛️ Curator"
-	curator.patrol_points = [Vector3(-2, 0, 2), Vector3(2, 0, 2), Vector3(2, 0, -2)]
-	curator.position = Vector3(-2, 0, 2)
-	add_child(curator)
+	RegionHelpers.spawn_dialog_npc(self, Vector3(-2, 0, 2), "Curator", "큐레이터", "🏛️",
+		PackedStringArray(["Welcome to the Memory Museum.", "History gates unlock wisdom.", "Click me — or press E when close — to talk!"]),
+		PackedStringArray(["기억 박물관에 오신 걸 환영해요.", "역사 게이트가 지혜를 열어줘요.", "클릭하거나 가까이서 E로 대화하세요!"]))
 
 func _on_portal_travel(region_id: String) -> void:
 	_travel(region_id)
@@ -110,7 +109,7 @@ func _try_nearest_gate() -> void:
 	if player == null:
 		return
 	var best_id := ""
-	var best_dist := 2.5
+	var best_dist := 4.5
 	for def in _gate_defs:
 		if GameState.is_gate_complete(def["id"]):
 			continue

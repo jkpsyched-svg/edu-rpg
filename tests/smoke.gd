@@ -28,8 +28,13 @@ func _check_autoloads(errors: Array[String]) -> void:
 		errors.append("RegionRouter autoload missing")
 	if SkillManager == null:
 		errors.append("SkillManager autoload missing")
-	elif SkillManager.learned.size() < 2:
-		errors.append("SkillManager should start with at least 2 skills")
+	elif SkillManager.learned.size() < 5:
+		errors.append("SkillManager should start with 5 class skills")
+	if CharacterManager == null:
+		errors.append("CharacterManager autoload missing")
+	for region_id in ["crystal_cavern", "whisper_woods", "ember_fortress"]:
+		if not RegionRouter.scene_for(region_id).ends_with(".tscn"):
+			errors.append("RegionRouter missing scene for " + region_id)
 
 func _check_gates(errors: Array[String]) -> void:
 	CurriculumManager.load_all_banks(true)
@@ -69,6 +74,9 @@ func _check_scenes(errors: Array[String]) -> void:
 		"res://scenes/regions/SunlitHarbor.tscn",
 		"res://scenes/regions/SkyGarden.tscn",
 		"res://scenes/regions/MemoryMuseum.tscn",
+		"res://scenes/regions/CrystalCavern.tscn",
+		"res://scenes/regions/WhisperWoods.tscn",
+		"res://scenes/regions/EmberFortress.tscn",
 		"res://scenes/player/Player3D.tscn",
 	]:
 		if not ResourceLoader.exists(path):
