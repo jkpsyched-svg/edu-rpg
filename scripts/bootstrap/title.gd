@@ -57,7 +57,7 @@ func _ready() -> void:
 	locale_row.add_child(en_btn)
 	vbox.add_child(locale_row)
 	var help := Label.new()
-	help.text = "Move: WASD · Interact: E · Language: KO/EN button in game"
+	help.text = "WASD move · Click gates/enemies · Space jump · Shift attack · Q weapon · Ctrl crouch"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.add_theme_font_size_override("font_size", 14)
 	vbox.add_child(help)

@@ -49,8 +49,8 @@ func _ready() -> void:
 	GameState.unlock_changed.connect(_on_unlock_changed)
 	_apply_world_state()
 	ui.show_toast(
-		"박물관에서 시간과 지도를 배워요! E로 전시를 살펴보세요.",
-		"Learn time and maps in the museum! Press E at exhibits.",
+		"클릭=대화/공격 · WASD · Space 점프 · Shift 공격 · Q 무기 · Ctrl 앉기",
+		"Click=talk/fight · WASD · Space jump · Shift attack · Q weapon · Ctrl crouch",
 	)
 
 func _build_gate_defs() -> void:
@@ -77,51 +77,33 @@ func _build_museum() -> void:
 	_add_portal(Vector3(0, 0.5, -14), "sky_garden", "☁️ Sky Garden")
 
 func _add_portal(pos: Vector3, region_id: String, label: String) -> void:
-	RegionHelpers.add_box(self, pos, Vector3(2.5, 3, 0.5), Color(0.65, 0.75, 0.95), false)
-	var pl := Label3D.new()
-	pl.text = label
-	pl.font_size = 52
-	pl.position = pos + Vector3(0, 2.2, 0)
-	pl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	pl.pixel_size = 0.004
-	add_child(pl)
-	var area := Area3D.new()
-	area.set_meta("region", region_id)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(3, 3, 2)
-	cs.shape = sh
-	area.position = pos + Vector3(0, 1, 0)
-	area.add_child(cs)
-	area.body_entered.connect(func(body: Node):
-		if body.is_in_group("player") and Input.is_action_just_pressed("interact"):
-			_travel(region_id)
-	)
-	add_child(area)
+	RegionHelpers.add_click_portal(self, pos, region_id, label, Color(0.65, 0.75, 0.95))
 
 func _spawn_player() -> void:
 	player = load("res://scenes/player/Player3D.tscn").instantiate()
 	player.position = Vector3(0, 0, 4)
 	add_child(player)
+	RegionHelpers.wire_player(player, _try_open_gate, _on_portal_travel, func(en, _ko): ui.show_toast(_ko, en))
 
 func _spawn_gates() -> void:
 	for def in _gate_defs:
 		RegionHelpers.add_gate_trigger(self, def["id"], def["pos"], def["label"], def["mesh_color"], _try_open_gate)
 
 func _spawn_npcs() -> void:
+	RegionHelpers.spawn_trouble(self, Vector3(3, 0, -5), "👾 Clock Gremlin")
 	var curator := AmbientNPC.new()
 	curator.label_text = "🏛️ Curator"
 	curator.patrol_points = [Vector3(-2, 0, 2), Vector3(2, 0, 2), Vector3(2, 0, -2)]
 	curator.position = Vector3(-2, 0, 2)
 	add_child(curator)
 
+func _on_portal_travel(region_id: String) -> void:
+	_travel(region_id)
+
 func _input(event: InputEvent) -> void:
 	if _busy or event.is_echo():
 		return
 	if event.is_action_pressed("interact"):
-		if player and player.global_position.z < -12:
-			_travel("sky_garden")
-			return
 		_try_nearest_gate()
 
 func _try_nearest_gate() -> void:

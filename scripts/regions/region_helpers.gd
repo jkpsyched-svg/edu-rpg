@@ -60,7 +60,8 @@ static func add_gate_trigger(
 	color: Color,
 	on_interact: Callable
 ) -> Area3D:
-	add_box(parent, pos + Vector3(0, 0.8, 0), Vector3(1.2, 1.6, 1.2), color, false)
+	var mesh_pos := pos + Vector3(0, 0.8, 0)
+	add_box(parent, mesh_pos, Vector3(1.2, 1.6, 1.2), color, false)
 	var lbl := Label3D.new()
 	lbl.text = label
 	lbl.font_size = 64
@@ -68,20 +69,81 @@ static func add_gate_trigger(
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.pixel_size = 0.004
 	parent.add_child(lbl)
+	# Clickable body for mouse raycast (Web-friendly).
+	var body := StaticBody3D.new()
+	body.name = "Gate_%s" % gate_id
+	body.position = mesh_pos
+	body.set_meta("gate_id", gate_id)
+	body.set_meta("interact_kind", "gate")
+	body.add_to_group("interactable_gate")
+	body.collision_layer = 8
+	body.collision_mask = 0
+	var bcs := CollisionShape3D.new()
+	var bsh := BoxShape3D.new()
+	bsh.size = Vector3(1.4, 1.8, 1.4)
+	bcs.shape = bsh
+	body.add_child(bcs)
+	parent.add_child(body)
 	var area := Area3D.new()
 	area.set_meta("gate_id", gate_id)
+	area.add_to_group("interactable_gate")
 	var cs := CollisionShape3D.new()
 	var sh := SphereShape3D.new()
 	sh.radius = 1.8
 	cs.shape = sh
 	area.add_child(cs)
 	area.position = pos + Vector3(0, 0.5, 0)
-	area.body_entered.connect(func(body: Node):
-		if body.is_in_group("player") and Input.is_action_just_pressed("interact"):
+	area.body_entered.connect(func(node: Node):
+		if node.is_in_group("player") and Input.is_action_just_pressed("interact"):
 			on_interact.call(gate_id)
 	)
 	parent.add_child(area)
 	return area
+
+static func wire_player(
+	player: CharacterBody3D,
+	on_gate: Callable,
+	on_portal: Callable = Callable(),
+	on_combat_msg: Callable = Callable()
+) -> void:
+	if player == null:
+		return
+	if player.has_signal("interact_requested"):
+		player.interact_requested.connect(func(gate_id: String): on_gate.call(gate_id))
+	if on_portal.is_valid() and player.has_signal("portal_requested"):
+		player.portal_requested.connect(func(region_id: String): on_portal.call(region_id))
+	if on_combat_msg.is_valid() and player.has_signal("attack_feedback"):
+		player.attack_feedback.connect(func(en: String, ko: String): on_combat_msg.call(en, ko))
+
+static func add_click_portal(parent: Node3D, pos: Vector3, region_id: String, label: String, color: Color) -> void:
+	add_box(parent, pos, Vector3(2.5, 3, 0.5), color, false)
+	var pl := Label3D.new()
+	pl.text = label
+	pl.font_size = 52
+	pl.position = pos + Vector3(0, 2.2, 0)
+	pl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	pl.pixel_size = 0.004
+	parent.add_child(pl)
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.set_meta("region", region_id)
+	body.set_meta("interact_kind", "portal")
+	body.collision_layer = 8
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(3, 3, 1.2)
+	cs.shape = sh
+	body.add_child(cs)
+	parent.add_child(body)
+
+static func spawn_trouble(parent: Node3D, pos: Vector3, label: String = "👾 Trouble") -> Area3D:
+	var script := load("res://scripts/npc/trouble_sprite.gd")
+	var enemy: Area3D = script.new()
+	enemy.label_text = label
+	enemy.position = pos
+	parent.add_child(enemy)
+	return enemy
 
 static func bake_navmesh(parent: Node3D, ground_size := Vector3(40, 0.5, 40)) -> NavigationRegion3D:
 	var region := NavigationRegion3D.new()

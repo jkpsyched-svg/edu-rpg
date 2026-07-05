@@ -2,7 +2,7 @@ extends Node
 
 signal locale_changed(locale: String)
 
-var current_locale: String = "ko"
+var current_locale: String = "en"
 
 func _ready() -> void:
 	_apply_locale(current_locale)

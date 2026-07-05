@@ -55,8 +55,8 @@ func _ready() -> void:
 	_apply_portal_state()
 	_apply_museum_portal_state()
 	ui.show_toast(
-		"항구를 탐험해 보세요! E 키로 게이트와 대화해요.",
-		"Explore the harbor! Press E near a gate to talk.",
+		"클릭=대화/공격 · WASD 이동 · Space 점프 · Shift 공격 · Q 무기 · Ctrl 앉기",
+		"Click=talk/fight · WASD move · Space jump · Shift attack · Q weapon · Ctrl crouch",
 	)
 
 func _build_gate_defs() -> void:
@@ -89,6 +89,7 @@ func _build_harbor_set() -> void:
 			bridge_body = child
 			break
 	portal_mesh = RegionHelpers.add_box(self, Vector3(0, 1.0, 12), Vector3(2.5, 3, 0.5), Color(0.55, 0.85, 0.95), false)
+	_add_portal_click(Vector3(0, 1.0, 12), "sky_garden")
 	var pl := Label3D.new()
 	pl.text = "☁️ Sky Garden"
 	pl.font_size = 56
@@ -98,6 +99,7 @@ func _build_harbor_set() -> void:
 	pl.name = "PortalLabel"
 	add_child(pl)
 	museum_portal_mesh = RegionHelpers.add_box(self, Vector3(12, 1.0, 8), Vector3(2.5, 3, 0.5), Color(0.92, 0.82, 0.65), false)
+	_add_portal_click(Vector3(12, 1.0, 8), "memory_museum")
 	var mpl := Label3D.new()
 	mpl.text = "🏛️ Memory Museum"
 	mpl.font_size = 48
@@ -107,17 +109,33 @@ func _build_harbor_set() -> void:
 	mpl.name = "MuseumPortalLabel"
 	add_child(mpl)
 
+func _add_portal_click(pos: Vector3, region_id: String) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.set_meta("region", region_id)
+	body.collision_layer = 8
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(3, 3, 1.2)
+	cs.shape = sh
+	body.add_child(cs)
+	add_child(body)
+
 func _spawn_player() -> void:
 	var scene: PackedScene = load("res://scenes/player/Player3D.tscn")
 	player = scene.instantiate()
 	player.position = Vector3(0, 0, -2)
 	add_child(player)
+	RegionHelpers.wire_player(player, _try_open_gate, _on_portal_travel, func(en, _ko): ui.show_toast(_ko, en))
 
 func _spawn_gates() -> void:
 	for def in _gate_defs:
 		RegionHelpers.add_gate_trigger(self, def["id"], def["pos"], def["label"], def["mesh_color"], _try_open_gate)
 
 func _spawn_npcs() -> void:
+	RegionHelpers.spawn_trouble(self, Vector3(4, 0, -3), "👾 Fog Bug")
+	RegionHelpers.spawn_trouble(self, Vector3(-5, 0, 4), "👾 Puzzle Gremlin")
 	var vendor := AmbientNPC.new()
 	vendor.label_text = "🧑‍🍳 Vendor"
 	vendor.patrol_points = [Vector3(5, 0, 1), Vector3(7, 0, 3), Vector3(5, 0, 5)]
@@ -129,16 +147,16 @@ func _spawn_npcs() -> void:
 	teacher.position = Vector3(-5, 0, 5)
 	add_child(teacher)
 
+func _on_portal_travel(region_id: String) -> void:
+	if region_id == "sky_garden" and _portal_active():
+		_go_sky_garden()
+	elif region_id == "memory_museum" and _museum_portal_active():
+		_go_memory_museum()
+
 func _input(event: InputEvent) -> void:
 	if _busy or event.is_echo():
 		return
 	if event.is_action_pressed("interact"):
-		if _portal_active() and player and player.global_position.distance_to(Vector3(0, 0, 12)) < 2.5:
-			_go_sky_garden()
-			return
-		if _museum_portal_active() and player and player.global_position.distance_to(Vector3(12, 0, 8)) < 2.5:
-			_go_memory_museum()
-			return
 		_try_nearest_gate()
 
 func _portal_active() -> bool:

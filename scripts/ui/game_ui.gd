@@ -80,14 +80,14 @@ func _build_hud() -> void:
 	var help_btn := Button.new()
 	help_btn.text = "?"
 	help_btn.position = Vector2(1110, 12)
-	help_btn.tooltip_text = "WASD move · E interact · KO/EN toggle"
+	help_btn.tooltip_text = "WASD move · Click talk/fight · Space jump · Shift attack · Q weapon · Ctrl crouch"
 	help_btn.pressed.connect(_show_help)
 	add_child(help_btn)
 
 func _show_help() -> void:
 	show_toast(
-		"이동: WASD · 상호작용: E · 언어: KO/EN 버튼",
-		"Move: WASD · Interact: E · Language: KO/EN button",
+		"WASD 이동 · 클릭 대화/공격 · Space 점프 · Shift 공격 · Q 무기 · Ctrl 앉기",
+		"WASD move · Click talk/fight · Space jump · Shift attack · Q weapon · Ctrl crouch",
 	)
 
 func _refresh_hud() -> void:
