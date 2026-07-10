@@ -35,15 +35,14 @@ jobs:
       - name: Install Godot 4.6 + export templates
         run: |
           GODOT_VERSION=4.6-stable
-          TEMPLATE_VERSION=4.6.3-stable
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O godot.zip
           unzip -q godot.zip
           chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
           mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
-          mkdir -p ~/.local/share/godot/export_templates/${TEMPLATE_VERSION}
-          wget -q "https://github.com/godotengine/godot/releases/download/${TEMPLATE_VERSION}/Godot_v${TEMPLATE_VERSION}_export_templates.tpz" -O templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION%-stable}.stable
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -O templates.tpz
           unzip -q templates.tpz -d template_unpack
-          mv template_unpack/templates/* ~/.local/share/godot/export_templates/${TEMPLATE_VERSION}/
+          mv template_unpack/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION%-stable}.stable/
 
       - name: Write Godot Android editor settings
         run: |
