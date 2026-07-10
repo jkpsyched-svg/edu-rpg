@@ -1,9 +1,10 @@
 # STATE.md — edu-rpg Build Orchestrator (Option A)
 > 4-SHP source of truth. Update this file after every meaningful action, on any surface (Chat / Code / Cowork / Design).
 
-**Last updated:** 2026-07-10 (Claude Code session — handoff continued)
-**Phase:** Option A — Build & Ops orchestrator only. Make.com content pipeline UNTOUCHED.
-**Next phase gate:** One clean end-to-end run → begin Option B (migrate top-3 Make.com pain scenarios).
+**Last updated:** 2026-07-10 (Claude Code session — T5 closed, credential wiring confirmed as remaining gap)
+**Phase:** Option A — Build & Ops orchestrator only.
+**Make.com:** confirmed retired for new orchestration as of 2026-07-05 (Notion page "Make.com Automation Hub" marked historical-only: *"New JKDailyMana / SPRINT-001 orchestration should be re-specified as an n8n workflow"*). No conflict with this build — n8n is the only automation tool touching edu-rpg.
+**Next phase gate:** One clean end-to-end run → begin Option B (migrate top-3 Make.com pain scenarios, if any remain live outside this project).
 
 ---
 
@@ -18,7 +19,7 @@
 | Notion credential in n8n | ✅ Wired ("Notion account") | n8n instance |
 | GitHub credential in n8n | ❌ NOT wired — **JK6 action** | — |
 | Slack credential in n8n | ❌ NOT wired — **JK6 action** | — |
-| Notion Build Tracker page | ❌ Placeholder URL in workflow — **JK6 action** | Notion node: `Update Build Status in Notion` |
+| Notion Build Tracker page | ✅ Created: "edu-rpg Build Tracker" DB + "Latest Build" page, wired into workflow | https://app.notion.com/p/3996be56ac0081c1a76df6b75ebc19f8 |
 
 **n8n instance:** `jkpsyched.app.n8n.cloud` · personal project `ZemorliNVB4qdU2M` (Kyo / eagle5nyfam@)
 **Workflow ID:** `uV7W7WikcbY6gQ7X`
@@ -48,7 +49,7 @@ Doctrine constraints (do not violate):
 - [x] **T2. Workflow YAML files.** Repo already had richer CI workflows (Godot 4.6, real validators). Orchestrator hooks (dispatch inputs + resume callbacks) MERGED into them — handoff stubs discarded. Shell-injection-safe (`env:` indirection). Presets `"Web"`/`"Android"` verified against `export_presets.cfg`.
 - [ ] **T3. Wire GitHub credential** in n8n (PAT: `repo` + `workflow` scopes) on all 3 GitHub nodes. **JK6 — n8n UI only.**
 - [ ] **T4. Wire Slack credential**; confirm channel `#builds` exists or edit the 3 Slack nodes. **JK6.**
-- [ ] **T5. Create/point Notion Build Tracker.** Replace placeholder URL in `Update Build Status in Notion`. Page needs properties: `Status` (status), `Last Build` (rich text). **JK6.**
+- [x] **T5. Notion Build Tracker.** DONE 2026-07-10 via Claude Code (Notion MCP + n8n MCP, no credential needed — n8n's existing Notion credential covers it). Created database `edu-rpg Build Tracker` (Status: Not started/In progress/Done, Last Build: text) + one page `Latest Build`. Node updated: pageId → the new page, statusValue → `Done` (was `Android Dispatched`, which isn't a valid option in a fresh status property).
 - [ ] **T6. Test run:** Execute workflow manually → approve in Slack → verify all 3 Actions ran, Notion updated, SITREP posted.
 - [ ] **T7. Log result below**, then open Option B planning.
 
