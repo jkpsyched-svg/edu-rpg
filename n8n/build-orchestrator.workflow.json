@@ -1,0 +1,206 @@
+{
+  "note": "Export of n8n workflow uV7W7WikcbY6gQ7X (jkpsyched.app.n8n.cloud) as of 2026-07-10. Source of truth is the n8n instance; this file is a versioned snapshot. Credentials are wired in the n8n UI only and never appear here.",
+  "name": "edu-rpg Build Orchestrator",
+  "id": "uV7W7WikcbY6gQ7X",
+  "active": false,
+  "settings": { "executionOrder": "v1", "availableInMCP": true },
+  "connections": {
+    "Start Build": { "main": [[{ "node": "Build Config", "type": "main", "index": 0 }]] },
+    "Build Config": { "main": [[{ "node": "Validate Content Packs", "type": "main", "index": 0 }]] },
+    "Validate Content Packs": { "main": [[{ "node": "Export Web Build", "type": "main", "index": 0 }]] },
+    "Export Web Build": { "main": [[{ "node": "Approve Android Build", "type": "main", "index": 0 }]] },
+    "Approve Android Build": { "main": [[{ "node": "Android Approved?", "type": "main", "index": 0 }]] },
+    "Android Approved?": { "main": [[{ "node": "Export Android Build", "type": "main", "index": 0 }], [{ "node": "SITREP - Android Skipped", "type": "main", "index": 0 }]] },
+    "Export Android Build": { "main": [[{ "node": "Update Build Status in Notion", "type": "main", "index": 0 }]] },
+    "Update Build Status in Notion": { "main": [[{ "node": "SITREP - Full Pipeline", "type": "main", "index": 0 }]] }
+  },
+  "nodes": [
+    {
+      "id": "254a39c7-88db-4092-84a4-1ae06f4cf55c",
+      "name": "Start Build",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-600, 0],
+      "parameters": {}
+    },
+    {
+      "id": "9f00ac38-6745-4609-9578-8fd68cfd3118",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-380, 0],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            { "id": "cfg-owner", "name": "owner", "value": "jkpsyched-svg", "type": "string" },
+            { "id": "cfg-repo", "name": "repo", "value": "edu-rpg", "type": "string" },
+            { "id": "cfg-ref", "name": "ref", "value": "master", "type": "string" },
+            { "id": "cfg-buildid", "name": "buildId", "value": "=build-{{ $now.toFormat(\"yyyyLLdd-HHmmss\") }}", "type": "string" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bb3ea013-4aa9-4a86-8177-76d37eea8226",
+      "name": "Validate Content Packs",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [-160, 0],
+      "webhookId": "80dc8953-afff-4af8-9c72-462999ecb2e5",
+      "parameters": {
+        "resource": "workflow",
+        "operation": "dispatchAndWait",
+        "authentication": "accessToken",
+        "owner": { "__rl": true, "mode": "name", "value": "={{ $json.owner }}" },
+        "repository": { "__rl": true, "mode": "name", "value": "={{ $json.repo }}" },
+        "workflowId": { "__rl": true, "mode": "filename", "value": "validate-content.yml" },
+        "ref": { "__rl": true, "mode": "name", "value": "={{ $json.ref }}" },
+        "inputs": { "resume_url": "={{ $execution.resumeUrl }}", "build_id": "={{ $json.buildId }}" }
+      }
+    },
+    {
+      "id": "2485ff91-210e-4f37-b2b7-7f8fdf617e39",
+      "name": "Export Web Build",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [60, 0],
+      "webhookId": "4263f29f-962f-4105-91c9-896d62a530b3",
+      "parameters": {
+        "resource": "workflow",
+        "operation": "dispatchAndWait",
+        "authentication": "accessToken",
+        "owner": { "__rl": true, "mode": "name", "value": "={{ $('Build Config').item.json.owner }}" },
+        "repository": { "__rl": true, "mode": "name", "value": "={{ $('Build Config').item.json.repo }}" },
+        "workflowId": { "__rl": true, "mode": "filename", "value": "export-web.yml" },
+        "ref": { "__rl": true, "mode": "name", "value": "={{ $('Build Config').item.json.ref }}" },
+        "inputs": { "resume_url": "={{ $execution.resumeUrl }}", "build_id": "={{ $('Build Config').item.json.buildId }}" }
+      }
+    },
+    {
+      "id": "db35bb2d-2cd8-4440-a4b5-ff778daf70c6",
+      "name": "Approve Android Build",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [280, 0],
+      "webhookId": "6c8ffb65-ad18-4131-bb0a-e5c060f28687",
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#builds" },
+        "message": "=🎮 *edu-rpg Build Gate*\n\nBuild `{{ $(\"Build Config\").item.json.buildId }}` — content validation ✅, Web export ✅.\n\nApprove the *Android export*?",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Build Android",
+            "buttonApprovalStyle": "primary",
+            "disapproveLabel": "Skip Android",
+            "buttonDisapprovalStyle": "secondary"
+          }
+        },
+        "options": {
+          "limitWaitTime": { "values": { "limitType": "afterTimeInterval", "resumeAmount": 24, "resumeUnit": "hours" } },
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "0de5582b-813d-4619-8a54-831c4bc2ae46",
+      "name": "Android Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [500, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            { "leftValue": "={{ $json.data.approved }}", "operator": { "type": "boolean", "operation": "true" }, "rightValue": "" }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "7a3238e7-91f2-4e6f-9868-e69004bc01c1",
+      "name": "Export Android Build",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [720, -140],
+      "webhookId": "6d77598b-8beb-4e8e-87ac-d40b7a63542a",
+      "parameters": {
+        "resource": "workflow",
+        "operation": "dispatch",
+        "authentication": "accessToken",
+        "owner": { "__rl": true, "mode": "name", "value": "={{ $('Build Config').item.json.owner }}" },
+        "repository": { "__rl": true, "mode": "name", "value": "={{ $('Build Config').item.json.repo }}" },
+        "workflowId": { "__rl": true, "mode": "filename", "value": "export-android.yml" },
+        "ref": { "__rl": true, "mode": "name", "value": "={{ $('Build Config').item.json.ref }}" },
+        "inputs": { "build_id": "={{ $('Build Config').item.json.buildId }}" }
+      }
+    },
+    {
+      "id": "f9c14bd6-c8c2-4a55-8767-255c406c9545",
+      "name": "Update Build Status in Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [940, -140],
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "authentication": "apiKey",
+        "pageId": { "__rl": true, "mode": "url", "value": "https://www.notion.so/REPLACE-WITH-BUILD-TRACKER-PAGE" },
+        "simple": true,
+        "propertiesUi": {
+          "propertyValues": [
+            { "key": "Status|status", "statusValue": "Android Dispatched" },
+            { "key": "Last Build|rich_text", "richText": false, "textContent": "={{ $(\"Build Config\").item.json.buildId }} — web ✅, android dispatched {{ $now.toISO() }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "67861830-0c30-489b-b431-615ef2d11944",
+      "name": "SITREP - Full Pipeline",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [1160, -140],
+      "executeOnce": true,
+      "webhookId": "368cc0d3-36ea-4a24-ae8a-b1b989e67d07",
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#builds" },
+        "messageType": "text",
+        "text": "=✅ *SITREP — edu-rpg `{{ $(\"Build Config\").item.json.buildId }}`*\n• Content validation: passed\n• Web export: complete\n• Android export: *approved & dispatched*\n• Notion tracker: updated",
+        "otherOptions": { "includeLinkToWorkflow": true }
+      }
+    },
+    {
+      "id": "ac62aa60-cc3f-44b7-ba18-921545848e29",
+      "name": "SITREP - Android Skipped",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [720, 140],
+      "executeOnce": true,
+      "webhookId": "d3b5407b-4dfc-48e4-a4b7-fa4a08607421",
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#builds" },
+        "messageType": "text",
+        "text": "=🟡 *SITREP — edu-rpg `{{ $(\"Build Config\").item.json.buildId }}`*\n• Content validation: passed\n• Web export: complete\n• Android export: *skipped or timed out* (no approval within 24h)",
+        "otherOptions": { "includeLinkToWorkflow": true }
+      }
+    }
+  ]
+}

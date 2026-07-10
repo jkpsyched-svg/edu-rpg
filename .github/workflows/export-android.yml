@@ -2,6 +2,11 @@ name: Export Android
 
 on:
   workflow_dispatch:
+    inputs:
+      build_id:
+        description: "Orchestrator build ID (fire-and-forget, no callback)"
+        required: false
+        type: string
   push:
     branches: [main]
     paths:

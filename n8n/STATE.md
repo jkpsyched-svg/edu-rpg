@@ -1,0 +1,85 @@
+# STATE.md — edu-rpg Build Orchestrator (Option A)
+> 4-SHP source of truth. Update this file after every meaningful action, on any surface (Chat / Code / Cowork / Design).
+
+**Last updated:** 2026-07-10 (Claude Code session — handoff continued)
+**Phase:** Option A — Build & Ops orchestrator only. Make.com content pipeline UNTOUCHED.
+**Next phase gate:** One clean end-to-end run → begin Option B (migrate top-3 Make.com pain scenarios).
+
+---
+
+## 1. What exists right now
+
+| Asset | Status | Location |
+|---|---|---|
+| n8n workflow `edu-rpg Build Orchestrator` | ✅ CREATED, **inactive**, 11 nodes | https://jkpsyched.app.n8n.cloud/workflow/uV7W7WikcbY6gQ7X |
+| Workflow JSON export | ✅ In this repo | `n8n/build-orchestrator.workflow.json` |
+| GitHub Actions workflows (3) | ✅ MERGED into existing repo CI (orchestrator hooks added, richer originals kept) | `.github/workflows/*.yml` |
+| GitHub repo | ✅ `jkpsyched-svg/edu-rpg` (private), default branch `master` | https://github.com/jkpsyched-svg/edu-rpg |
+| Notion credential in n8n | ✅ Wired ("Notion account") | n8n instance |
+| GitHub credential in n8n | ❌ NOT wired — **JK6 action** | — |
+| Slack credential in n8n | ❌ NOT wired — **JK6 action** | — |
+| Notion Build Tracker page | ❌ Placeholder URL in workflow — **JK6 action** | Notion node: `Update Build Status in Notion` |
+
+**n8n instance:** `jkpsyched.app.n8n.cloud` · personal project `ZemorliNVB4qdU2M` (Kyo / eagle5nyfam@)
+**Workflow ID:** `uV7W7WikcbY6gQ7X`
+
+## 2. Pipeline design (locked)
+
+```
+Manual Trigger → Build Config (owner=jkpsyched-svg / repo=edu-rpg / ref=master / buildId)
+→ GitHub dispatchAndWait: validate-content.yml   ← waits for resume_url callback
+→ GitHub dispatchAndWait: export-web.yml         ← waits for resume_url callback
+→ Slack sendAndWait: approval gate (#builds, double-approve, 24h timeout)
+→ [approved]  GitHub dispatch: export-android.yml (fire-and-forget)
+              → Notion tracker update (non-blocking, continueRegularOutput)
+              → Slack SITREP ✅
+→ [declined/timeout] → Slack SITREP 🟡 (Android skipped)
+```
+
+Doctrine constraints (do not violate):
+- Workflow stays **inactive / manual-trigger** until one full live run passes.
+- Publishing/payment/deletion = 형님 approval gates. Android export gate stays.
+- Nothing in Make.com is turned off in Option A.
+- Credentials are entered by 형님 in the n8n UI only — never by Claude, never in code.
+
+## 3. TODO — remaining steps (in order)
+
+- [x] **T1. Confirm repo path.** RESOLVED 2026-07-10: `JuKeRLZ/edu-rpg` did not exist. Actual: `jkpsyched-svg/edu-rpg` (private), branch `master`. n8n Build Config updated to match.
+- [x] **T2. Workflow YAML files.** Repo already had richer CI workflows (Godot 4.6, real validators). Orchestrator hooks (dispatch inputs + resume callbacks) MERGED into them — handoff stubs discarded. Shell-injection-safe (`env:` indirection). Presets `"Web"`/`"Android"` verified against `export_presets.cfg`.
+- [ ] **T3. Wire GitHub credential** in n8n (PAT: `repo` + `workflow` scopes) on all 3 GitHub nodes. **JK6 — n8n UI only.**
+- [ ] **T4. Wire Slack credential**; confirm channel `#builds` exists or edit the 3 Slack nodes. **JK6.**
+- [ ] **T5. Create/point Notion Build Tracker.** Replace placeholder URL in `Update Build Status in Notion`. Page needs properties: `Status` (status), `Last Build` (rich text). **JK6.**
+- [ ] **T6. Test run:** Execute workflow manually → approve in Slack → verify all 3 Actions ran, Notion updated, SITREP posted.
+- [ ] **T7. Log result below**, then open Option B planning.
+
+## 4. Known gotchas
+
+1. **`dispatchAndWait` requires the callback.** `validate-content.yml` and `export-web.yml` end with a conditional "Resume n8n orchestrator" curl step. It only fires when `resume_url` input is present, so plain push/PR runs are unaffected.
+2. **Inputs are `required: false`** so existing push/PR triggers and plain manual dispatches keep working.
+3. **Branch is `master`, not `main`.** n8n Build Config ref = `master`. ⚠️ The push triggers inside export-web/export-android still say `branches: [main]` (pre-existing) — push-triggered exports never fire. Harmless for the orchestrator (dispatch-driven); fix separately if push CI is wanted.
+4. Notion node failure will NOT block the SITREP (`onError: continueRegularOutput`) — by design.
+5. n8n MCP connector calls in Claude Chat may require per-call approval ("No approval received" = tap the approval prompt). Claude Code drives the same instance via the n8n MCP server without that friction.
+6. Pre-existing semgrep warning: `android-actions/setup-android@v3` not pinned to a commit SHA (supply-chain hardening). Left as-is; candidate for a hardening pass.
+
+## 5. How to operate from Claude Code / terminal
+
+The n8n MCP server is connected in Claude Code (search_workflows / get_workflow_details / execute_workflow / get_execution). n8n-cli fallback:
+```bash
+export N8N_URL=https://jkpsyched.app.n8n.cloud
+export N8N_API_KEY=<create in n8n Settings → API>
+n8n-cli workflow get uV7W7WikcbY6gQ7X --jq '.nodes[].name'
+n8n-cli execution list --workflow=uV7W7WikcbY6gQ7X
+```
+
+## 6. Run log
+
+| Date | Build ID | Result | Notes |
+|---|---|---|---|
+| — | — | — | No runs yet. First run pending T3–T5 (credentials, JK6). |
+
+## 7. Option B queue (fill before starting)
+
+Top-3 Make.com scenarios by pain (breakage / cost / manual babysitting):
+1. _(TBD — 형님 to list)_
+2. _(TBD)_
+3. _(TBD)_

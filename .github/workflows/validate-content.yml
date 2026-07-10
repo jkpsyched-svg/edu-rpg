@@ -15,6 +15,15 @@ on:
       - tools/validate_quiz_csv.mjs
       - tools/validate_tts.mjs
   workflow_dispatch:
+    inputs:
+      resume_url:
+        description: "n8n resume webhook URL (set by the Build Orchestrator)"
+        required: false
+        type: string
+      build_id:
+        description: "Orchestrator build ID"
+        required: false
+        type: string
 
 jobs:
   validate:
@@ -26,3 +35,16 @@ jobs:
           node-version: "20"
       - run: npm run validate-content
       - run: npm run validate-tts
+
+      # dispatchAndWait in the n8n orchestrator hangs until this fires
+      - name: Resume n8n orchestrator
+        if: always() && github.event.inputs.resume_url != ''
+        env:
+          RESUME_URL: ${{ github.event.inputs.resume_url }}
+          BUILD_ID: ${{ github.event.inputs.build_id }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -sf -X POST "$RESUME_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"build_id\":\"$BUILD_ID\",\"step\":\"validate\",\"status\":\"$JOB_STATUS\",\"run_url\":\"$RUN_URL\"}"
