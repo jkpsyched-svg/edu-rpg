@@ -60,6 +60,7 @@ Doctrine constraints (do not violate):
 4. Notion node failure will NOT block the SITREP (`onError: continueRegularOutput`) — by design.
 5. n8n MCP connector calls in Claude Chat may require per-call approval ("No approval received" = tap the approval prompt). Claude Code drives the same instance via the n8n MCP server without that friction.
 6. Pre-existing semgrep warning: `android-actions/setup-android@v3` not pinned to a commit SHA (supply-chain hardening). Left as-is; candidate for a hardening pass.
+7. **GitHub only registers Actions workflows on pushes that MODIFY the workflow files.** The initial repo-create push and an empty commit both left `actions/workflows` at 0 (dispatch → 404). A commit touching the 3 YML files registered all of them instantly.
 
 ## 5. How to operate from Claude Code / terminal
 
@@ -75,7 +76,8 @@ n8n-cli execution list --workflow=uV7W7WikcbY6gQ7X
 
 | Date | Build ID | Result | Notes |
 |---|---|---|---|
-| — | — | — | No runs yet. First run pending T3–T5 (credentials, JK6). |
+| 2026-07-10 | (smoke, no orchestrator) | ✅ success | `validate-content.yml` dispatched directly via GitHub API on `master` (run 29123965127). Validators passed; resume callback correctly skipped (no `resume_url`). Proves the dispatch path end-to-end minus n8n credentials. |
+| — | — | — | First full orchestrator run pending T3–T5 (credentials, JK6). |
 
 ## 7. Option B queue (fill before starting)
 
