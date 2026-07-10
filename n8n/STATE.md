@@ -50,7 +50,7 @@ Doctrine constraints (do not violate):
 - [x] **T3. GitHub credential wired.** DONE 2026-07-10 (JK6, n8n UI — classic PAT, repo+workflow scopes).
 - [x] **T4. Slack credential wired.** DONE 2026-07-10 (JK6, n8n UI — native OAuth2 connect, simpler than manual Slack App creation). ⚠️ Side effect: wiring the credential via the UI reset `resource`/`operation` params to blank on 4 nodes (Validate Content Packs, Export Android Build, both SITREP nodes) — restored by Claude Code same day. If you touch node auth/credential dropdowns again, re-check these fields before running.
 - [x] **T5. Notion Build Tracker.** DONE 2026-07-10 via Claude Code (Notion MCP + n8n MCP, no credential needed — n8n's existing Notion credential covers it). Created database `edu-rpg Build Tracker` (Status: Not started/In progress/Done, Last Build: text) + one page `Latest Build`. Node updated: pageId → the new page, statusValue → `Done` (was `Android Dispatched`, which isn't a valid option in a fresh status property).
-- [ ] **T6. Test run:** Execute workflow manually → approve in Slack → verify all 3 Actions ran, Notion updated, SITREP posted.
+- [~] **T6. Test run — in progress, blocked on Slack channel.** Ran executions 227-230 while debugging (see §4 gotchas #8-#10 for real bugs found+fixed). Execution 230 got as far as content validation ✅ → export-web ✅ (via dispatchAndWait, resume callback confirmed working end-to-end) → **died at the Slack approval node: `channel_not_found`**. `#builds` doesn't exist in the workspace. JK6 creating it now (2026-07-10); once it exists, re-run T6 from scratch (a fresh execution, not a resume — 227-230 are dead).
 - [ ] **T7. Log result below**, then open Option B planning.
 
 ## 4. Known gotchas
@@ -62,6 +62,9 @@ Doctrine constraints (do not violate):
 5. n8n MCP connector calls in Claude Chat may require per-call approval ("No approval received" = tap the approval prompt). Claude Code drives the same instance via the n8n MCP server without that friction.
 6. Pre-existing semgrep warning: `android-actions/setup-android@v3` not pinned to a commit SHA (supply-chain hardening). Left as-is; candidate for a hardening pass.
 7. **GitHub only registers Actions workflows on pushes that MODIFY the workflow files.** The initial repo-create push and an empty commit both left `actions/workflows` at 0 (dispatch → 404). A commit touching the 3 YML files registered all of them instantly.
+8. **n8n's GitHub `inputs` parameter must resolve to a JSON *string*, not an object.** `IDataObject`-typed expressions like `{{ {"build_id": $json.buildId} }}` evaluate to a real JS object, which the node then tries to `JSON.parse()` — parsing an object's `.toString()` (`"[object Object]"`) fails with `"Inputs: Invalid JSON"`. Fix: wrap in `JSON.stringify(...)` so the expression resolves to an actual string.
+9. **`dispatchAndWait` auto-injects its own `resumeUrl` (camelCase) into every GitHub dispatch**, on top of whatever you put in `inputs`. Don't also pass a manual `resume_url` — GitHub rejects the dispatch with 422 `"Unexpected inputs provided"` if the `workflow_dispatch.inputs` schema doesn't declare exactly what n8n sends. The YAML's declared input must be named `resumeUrl` to match.
+10. **`export-web.yml` never installed Godot export templates** (only the engine) — fixed 2026-07-10. **`export-android.yml` installed templates for the wrong Godot version** (`4.6.3-stable` templates vs `4.6-stable` engine) with a malformed folder name — also fixed. Both now derive the template folder from the same `GODOT_VERSION` as the engine.
 
 ## 5. How to operate from Claude Code / terminal
 
