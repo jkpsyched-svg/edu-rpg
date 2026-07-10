@@ -17,8 +17,8 @@
 | GitHub Actions workflows (3) | ✅ MERGED into existing repo CI (orchestrator hooks added, richer originals kept) | `.github/workflows/*.yml` |
 | GitHub repo | ✅ `jkpsyched-svg/edu-rpg` (private), default branch `master` | https://github.com/jkpsyched-svg/edu-rpg |
 | Notion credential in n8n | ✅ Wired ("Notion account") | n8n instance |
-| GitHub credential in n8n | ❌ NOT wired — **JK6 action** | — |
-| Slack credential in n8n | ❌ NOT wired — **JK6 action** | — |
+| GitHub credential in n8n | ✅ Wired ("GitHub account", githubApi) | n8n instance |
+| Slack credential in n8n | ✅ Wired ("Slack account", slackOAuth2Api — via n8n's native Slack OAuth connect) | n8n instance |
 | Notion Build Tracker page | ✅ Created: "edu-rpg Build Tracker" DB + "Latest Build" page, wired into workflow | https://app.notion.com/p/3996be56ac0081c1a76df6b75ebc19f8 |
 
 **n8n instance:** `jkpsyched.app.n8n.cloud` · personal project `ZemorliNVB4qdU2M` (Kyo / eagle5nyfam@)
@@ -47,8 +47,8 @@ Doctrine constraints (do not violate):
 
 - [x] **T1. Confirm repo path.** RESOLVED 2026-07-10: `JuKeRLZ/edu-rpg` did not exist. Actual: `jkpsyched-svg/edu-rpg` (private), branch `master`. n8n Build Config updated to match.
 - [x] **T2. Workflow YAML files.** Repo already had richer CI workflows (Godot 4.6, real validators). Orchestrator hooks (dispatch inputs + resume callbacks) MERGED into them — handoff stubs discarded. Shell-injection-safe (`env:` indirection). Presets `"Web"`/`"Android"` verified against `export_presets.cfg`.
-- [ ] **T3. Wire GitHub credential** in n8n (PAT: `repo` + `workflow` scopes) on all 3 GitHub nodes. **JK6 — n8n UI only.**
-- [ ] **T4. Wire Slack credential**; confirm channel `#builds` exists or edit the 3 Slack nodes. **JK6.**
+- [x] **T3. GitHub credential wired.** DONE 2026-07-10 (JK6, n8n UI — classic PAT, repo+workflow scopes).
+- [x] **T4. Slack credential wired.** DONE 2026-07-10 (JK6, n8n UI — native OAuth2 connect, simpler than manual Slack App creation). ⚠️ Side effect: wiring the credential via the UI reset `resource`/`operation` params to blank on 4 nodes (Validate Content Packs, Export Android Build, both SITREP nodes) — restored by Claude Code same day. If you touch node auth/credential dropdowns again, re-check these fields before running.
 - [x] **T5. Notion Build Tracker.** DONE 2026-07-10 via Claude Code (Notion MCP + n8n MCP, no credential needed — n8n's existing Notion credential covers it). Created database `edu-rpg Build Tracker` (Status: Not started/In progress/Done, Last Build: text) + one page `Latest Build`. Node updated: pageId → the new page, statusValue → `Done` (was `Android Dispatched`, which isn't a valid option in a fresh status property).
 - [ ] **T6. Test run:** Execute workflow manually → approve in Slack → verify all 3 Actions ran, Notion updated, SITREP posted.
 - [ ] **T7. Log result below**, then open Option B planning.
