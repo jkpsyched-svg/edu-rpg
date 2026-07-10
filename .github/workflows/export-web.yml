@@ -10,8 +10,8 @@ on:
       - export_presets.cfg
   workflow_dispatch:
     inputs:
-      resume_url:
-        description: "n8n resume webhook URL (set by the Build Orchestrator)"
+      resumeUrl:
+        description: "n8n resume webhook URL (auto-injected by dispatchAndWait)"
         required: false
         type: string
       build_id:
@@ -45,9 +45,9 @@ jobs:
 
       # dispatchAndWait in the n8n orchestrator hangs until this fires
       - name: Resume n8n orchestrator
-        if: always() && github.event.inputs.resume_url != ''
+        if: always() && github.event.inputs.resumeUrl != ''
         env:
-          RESUME_URL: ${{ github.event.inputs.resume_url }}
+          RESUME_URL: ${{ github.event.inputs.resumeUrl }}
           BUILD_ID: ${{ github.event.inputs.build_id }}
           JOB_STATUS: ${{ job.status }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
