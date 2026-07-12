@@ -62,14 +62,18 @@ func label_for(ability_id: String, locale: String) -> String:
 		return str(def.get("label_ko", ability_id))
 	return str(def.get("label_en", ability_id))
 
-func use_ability(ability_id: String, gate_ui: CanvasLayer) -> bool:
+func use_ability(ability_id: String, gate_ui) -> bool:
 	if not is_available(ability_id):
 		return false
 	if _used_this_session.get(ability_id, false):
 		return false
 	var def: Dictionary = ABILITIES[ability_id]
 	var effect: String = def.get("effect", "")
-	if gate_ui and gate_ui.has_method("apply_companion_effect"):
+	# F006 fix: gate_ui deliberately untyped (Variant) — Godot 4.6 rejects a
+	# freed instance at the call boundary for ANY statically-typed Object
+	# parameter, even the base `Object` type, so the liveness check has to
+	# happen here instead of via param typing.
+	if is_instance_valid(gate_ui) and gate_ui is CanvasLayer and gate_ui.has_method("apply_companion_effect"):
 		gate_ui.apply_companion_effect(effect)
 	_used_this_session[ability_id] = true
 	ability_used.emit(ability_id)

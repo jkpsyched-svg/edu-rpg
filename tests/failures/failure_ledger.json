@@ -1,0 +1,127 @@
+{
+  "schema": "{error_type, target_script, repro_steps, severity, fix_status}",
+  "generated_by": "OPORD-044 (EduRPG Adversarial QA Harness v1) + FRAGO-1",
+  "generated_at": "2026-07-12",
+  "godot_version": "4.6.3",
+  "gut_version": "9.6.1",
+  "run_log": "tools/../tests/adversarial (see tests\\adversarial\\*.gd + SITREP-044 for full headless execution logs)",
+  "note": "P1 = crash or save-data loss, gets an immediate minimal guard-clause patch (see fix_status). All other severities are recorded here only, flagged for a later JK6 gate. No refactor beyond the guard clause was performed, per OPORD-044 Coordinating Instructions / FRAGO-1 section 3.",
+  "findings": [
+    {
+      "id": "F001",
+      "error_type": "unguarded type assumption on save-file field (String assigned where Dictionary expected, .duplicate() throws mid-restore)",
+      "target_script": "scripts/autoload/game_state.gd",
+      "repro_steps": [
+        "1. Write a save file (or call SaveManager.load_game() -> GameState.from_save_dict()) where 'world_unlocks' (or 'completed_gates'/'mastery') is a String instead of a Dictionary.",
+        "2. Call GameState.from_save_dict(data).",
+        "3. Line 61 (pre-fix) called data.get(\"world_unlocks\", {}).duplicate() with no type check; String has no compatible .duplicate() for Dictionary assignment, raising 'Invalid call. Nonexistent function duplicate in base String' mid-function.",
+        "4. Because 'stars' (line 60) had already been assigned before the throw, GameState was left in a half-restored, inconsistent state (stars restored, world_unlocks/completed_gates/mastery/current_region/player_name NOT restored)."
+      ],
+      "severity": "P1",
+      "rationale": "Genuine save-data corruption risk on any malformed/tampered/version-mismatched save file, not merely a UI/log annoyance. Root cause is a real save-load code path, exactly the OPORD's P1 definition (save-data loss).",
+      "fix_status": "FIXED (2026-07-12) - added _safe_dict() type-guard helper; world_unlocks/completed_gates/mastery now default to {} instead of throwing on a wrong-typed value. Guard clause only, no other logic touched. Verified: test_load_game_with_wrong_field_types_does_not_crash now passes; Smoke.tscn still green after the patch.",
+      "test_case": "tests/adversarial/test_save_manager_chaos.gd :: test_load_game_with_wrong_field_types_does_not_crash"
+    },
+    {
+      "id": "F002",
+      "error_type": "unguarded type assumption on save-file field (Array assigned where Dictionary expected, raises 'Trying to assign value of type Array to a variable of type Dictionary')",
+      "target_script": "scripts/autoload/quest_manager.gd",
+      "repro_steps": [
+        "1. Call QuestManager.from_save_dict({\"completed\": [1, 2, 3]}) - i.e. a save file where 'completed' deserialized to an Array instead of a Dictionary.",
+        "2. Line 96 (pre-fix) assigned data.get(\"completed\", {}).duplicate() directly into the statically-typed `completed_quests: Dictionary` field with no type check.",
+        "3. Godot's static typing enforcement rejects the Array-to-Dictionary assignment at runtime, raising mid-function.",
+        "4. 'active_quests' (line 95) had already been assigned before the throw -> half-restored quest state, identical failure shape to F001."
+      ],
+      "severity": "P1",
+      "rationale": "Same root-cause class and same save-data-loss risk as F001 - a corrupted save file can desync quest progression state.",
+      "fix_status": "FIXED (2026-07-12) - added the same _safe_dict() type-guard pattern; active_quests/completed_quests now default to their documented fallback instead of throwing. Verified: test_from_save_dict_with_non_dict_completed_quests_payload now passes (9/9 in test_quest_manager_chaos.gd); Smoke.tscn still green after the patch.",
+      "test_case": "tests/adversarial/test_quest_manager_chaos.gd :: test_from_save_dict_with_non_dict_completed_quests_payload"
+    },
+    {
+      "id": "F003",
+      "error_type": "no floor clamp on add_stars() with a negative amount",
+      "target_script": "scripts/autoload/game_state.gd",
+      "repro_steps": [
+        "1. GameState.stars = 0",
+        "2. GameState.add_stars(-50)",
+        "3. Result: GameState.stars == -50 (no clamp, no validation). Confirmed via headless GUT run: assert_gte(GameState.stars, 0) fails, actual value -50."
+      ],
+      "severity": "P3",
+      "rationale": "Gameplay/currency-integrity bug, not a crash and not save-data loss (the save itself round-trips the negative number correctly - it's just a bad number, not a corrupted structure). No caller in the current codebase passes a literal negative amount to add_stars() today (all internal call sites pass fixed positive constants), so this is a latent defensive gap rather than an active bug, but it should be fixed before add_stars() is ever exposed to a variable/computed amount.",
+      "fix_status": "NOT FIXED - recorded for JK6 gate per fix-gate rule (non-P1). Candidate fix: clamp with `stars = maxi(0, stars + amount)` in add_stars().",
+      "test_case": "tests/adversarial/test_game_state_chaos.gd :: test_add_stars_with_negative_amount_does_not_go_negative_silently"
+    },
+    {
+      "id": "F004",
+      "error_type": "JSON.parse_string() engine-level parse error surfaced to console on malformed save JSON (empty file)",
+      "target_script": "scripts/autoload/save_manager.gd",
+      "repro_steps": [
+        "1. Write a zero-byte file at SaveManager.SAVE_PATH.",
+        "2. Call SaveManager.load_game().",
+        "3. JSON.parse_string(file.get_as_text()) on an empty string logs 'ERROR: Parse JSON failed. Error at line 0: Unknown error getting token' to the console/log via the engine's own error channel.",
+        "4. Despite the logged error, `parsed` correctly becomes null, the existing `typeof(parsed) != TYPE_DICTIONARY` guard (line 31) catches it, and load_game() returns false as designed. No crash, no data loss - confirmed the headless process exit code stays 0."
+      ],
+      "severity": "P3",
+      "rationale": "Not a crash (verified in isolation - process completes normally) and not save-data loss (there was no valid save to lose; load_game() correctly reports failure). The only real cost is log noise / a scary-looking ERROR line in production logs, and GUT flags it as an 'Unexpected Error' during automated test runs even though functionally the code behaves correctly.",
+      "fix_status": "NOT FIXED - recorded for JK6 gate per fix-gate rule (non-P1). Candidate fix: check file.get_length() == 0 before calling JSON.parse_string(), or wrap in JSON.new().parse() to get a silent Error code instead of the static parse_string() helper's console-logging behavior.",
+      "test_case": "tests/adversarial/test_save_manager_chaos.gd :: test_load_game_with_empty_file_does_not_crash"
+    },
+    {
+      "id": "F005",
+      "error_type": "JSON.parse_string() engine-level parse error surfaced to console on malformed save JSON (truncated mid-object)",
+      "target_script": "scripts/autoload/save_manager.gd",
+      "repro_steps": [
+        "1. Write '{\"version\": 1, \"game_state\": {\"stars\": 5' (truncated, unterminated JSON) to SaveManager.SAVE_PATH.",
+        "2. Call SaveManager.load_game().",
+        "3. Same shape as F004: engine logs 'ERROR: Parse JSON failed. Error at line 0: Expected }' but load_game() still correctly returns false via the existing type guard. No crash, no data loss."
+      ],
+      "severity": "P3",
+      "rationale": "Same rationale as F004 - functionally correct behavior, only cost is console log noise on any corrupted/interrupted save write (e.g. power loss mid-write, disk full).",
+      "fix_status": "NOT FIXED - recorded for JK6 gate per fix-gate rule (non-P1). Same candidate fix as F004 (pre-check file length / use JSON.new().parse() for a silent error code).",
+      "test_case": "tests/adversarial/test_save_manager_chaos.gd :: test_load_game_with_truncated_json_does_not_crash"
+    },
+    {
+      "id": "F006",
+      "error_type": "post-queue_free() node reference passed to a typed-Node-argument function raises an engine type error (FRAGO-1 category 9)",
+      "target_script": "scripts/autoload/companion_manager.gd",
+      "repro_steps": [
+        "1. Create a CanvasLayer, add it to the tree, then queue_free() it and await a process frame so it is actually removed (is_instance_valid() == false).",
+        "2. Call CompanionManager.use_ability(ability_id, freed_canvas_layer).",
+        "3. Line 72's `if gate_ui and gate_ui.has_method(...)` check does not protect against a freed-but-still-referenced typed Object argument - Godot raises 'Invalid type in function use_ability... The Object-derived class of argument 2 (previously freed) is not a subclass of the expected argument class' at the call boundary itself, before use_ability()'s own body even executes the `if gate_ui` check.",
+        "4. Confirmed via isolated headless run: engine SCRIPT ERROR logged, GUT marks the test Failed, but the headless process itself does not crash (exit code 0)."
+      ],
+      "severity": "P2",
+      "rationale": "Real bug matching the exact FRAGO-1 category-9 attack shape (post-queue_free() reference access), and it is a live game code path (a scene-transition or NPC-despawn timing race could plausibly hand use_ability() a just-freed gate_ui in production). Not classified P1 because it does not touch save data and the process does not hard-crash in headless verification - but it is closer to P1 than F003-F005 and should be prioritized first among the non-P1 findings.",
+      "fix_status": "FIXED (2026-07-12, HQ session, JK6 pick 'F006 now, rest defer') - candidate fix in the original finding (loosen param type to `Object` + runtime `is CanvasLayer` check) was tried FIRST and did NOT work: Godot 4.6 rejects a freed instance at the call boundary for ANY statically-typed Object parameter, not just CanvasLayer, so the error persisted unchanged. Real fix: gate_ui param made fully untyped (Variant, no type annotation) so Godot performs no call-boundary class validation at all, then `is_instance_valid(gate_ui) and gate_ui is CanvasLayer` checked explicitly inside the function body before any method call. Verified: test_companion_manager_use_ability_with_freed_gate_ui now passes (33/37 total, up from 32/37), Smoke.tscn still exit 0, no other regressions (diff: 1 file, +4/-1 lines).",
+      "test_case": "tests/adversarial/test_frago1_godot_specific_chaos.gd :: test_companion_manager_use_ability_with_freed_gate_ui"
+    },
+    {
+      "id": "F007",
+      "error_type": "test assertion failure - possible false positive requiring script-level investigation (ability_unlocked signal after listener node freed)",
+      "target_script": "scripts/autoload/companion_manager.gd",
+      "repro_steps": [
+        "1. Connect a lambda handler to CompanionManager.ability_unlocked.",
+        "2. Create an unrelated Node, add it to the tree, queue_free() it, await a process frame.",
+        "3. Set GameState.mastery['history'] = 1.0.",
+        "4. Call CompanionManager._on_unlock_changed('museum_lights_on') directly.",
+        "5. Expected: the 'museum_scholar' ability (unlock key 'museum_lights_on', skill 'history', mastery requirement 0.2) should be reported as newly available and the handler should have recorded it. Actual (headless run): assertion failed, handler did not record 'museum_scholar'."
+      ],
+      "severity": "UNCLASSIFIED - needs follow-up",
+      "rationale": "This failure needs triage before it can be filed as a confirmed game-code bug vs. a test-construction issue: is_available('museum_scholar') requires GameState.is_unlocked('museum_lights_on') to be true, and this test only set GameState.mastery, never called GameState.unlock_world('museum_lights_on') first - the test's own precondition may be incomplete rather than companion_manager.gd being at fault. Recorded here rather than silently dropped (Chaos_Rules.md 'do not hide' rule) but NOT counted toward the P1/P2/P3 fix-gate decision until re-verified.",
+      "fix_status": "NOT FIXED - flagged for JK6 gate + test-authoring follow-up in the next wave. Do not treat as a confirmed companion_manager.gd defect until the precondition question above is resolved.",
+      "test_case": "tests/adversarial/test_frago1_godot_specific_chaos.gd :: test_companion_manager_ability_unlocked_signal_after_listener_freed"
+    }
+  ],
+  "totals": {
+    "test_cases_written": 37,
+    "test_cases_passing_final_run": 33,
+    "test_cases_documenting_findings": 4,
+    "findings_count": 7,
+    "p1_count": 2,
+    "p1_fixed_count": 2,
+    "p2_count": 1,
+    "p2_fixed_count": 1,
+    "p3_count": 2,
+    "unclassified_count": 1
+  }
+}
