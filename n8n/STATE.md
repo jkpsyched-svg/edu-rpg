@@ -1,10 +1,10 @@
 # STATE.md — edu-rpg Build Orchestrator (Option A)
 > 4-SHP source of truth. Update this file after every meaningful action, on any surface (Chat / Code / Cowork / Design).
 
-**Last updated:** 2026-07-10 (Claude Code session — T5 closed, credential wiring confirmed as remaining gap)
-**Phase:** Option A — Build & Ops orchestrator only.
+**Last updated:** 2026-07-13 (Claude Code session — **T1-T7 ALL CLOSED, orchestrator fully operational**)
+**Phase:** Option A — COMPLETE. Build & Ops orchestrator live, credentialed, and proven end-to-end.
 **Make.com:** confirmed retired for new orchestration as of 2026-07-05 (Notion page "Make.com Automation Hub" marked historical-only: *"New JKDailyMana / SPRINT-001 orchestration should be re-specified as an n8n workflow"*). No conflict with this build — n8n is the only automation tool touching edu-rpg.
-**Next phase gate:** One clean end-to-end run → begin Option B (migrate top-3 Make.com pain scenarios, if any remain live outside this project).
+**Next phase gate:** Option B (migrate top-3 Make.com pain scenarios, if any remain live outside this project) — needs JK6 input on §7 queue, otherwise this workflow needs no further work to be considered done.
 
 ---
 
@@ -50,8 +50,8 @@ Doctrine constraints (do not violate):
 - [x] **T3. GitHub credential wired.** DONE 2026-07-10 (JK6, n8n UI — classic PAT, repo+workflow scopes).
 - [x] **T4. Slack credential wired.** DONE 2026-07-10 (JK6, n8n UI — native OAuth2 connect, simpler than manual Slack App creation). ⚠️ Side effect: wiring the credential via the UI reset `resource`/`operation` params to blank on 4 nodes (Validate Content Packs, Export Android Build, both SITREP nodes) — restored by Claude Code same day. If you touch node auth/credential dropdowns again, re-check these fields before running.
 - [x] **T5. Notion Build Tracker.** DONE 2026-07-10 via Claude Code (Notion MCP + n8n MCP, no credential needed — n8n's existing Notion credential covers it). Created database `edu-rpg Build Tracker` (Status: Not started/In progress/Done, Last Build: text) + one page `Latest Build`. Node updated: pageId → the new page, statusValue → `Done` (was `Android Dispatched`, which isn't a valid option in a fresh status property).
-- [~] **T6. Test run — Slack approval gate reached, awaiting JK6 click.** Executions 227-230 hit real bugs (see §4 gotchas #8-#10, all fixed). `#builds` created 2026-07-10 20:52 ET. Fresh execution 233: content validation ✅ → export-web ✅ → Slack approval message posted in `#builds` (confirmed via direct Slack read: both "Build Android"/"Skip Android" buttons live), status `waiting` with 24h timeout (`waitTill: 2026-07-12T00:53:41Z`). This is the first fully clean run. Awaiting JK6's click to close out T6 either branch.
-- [ ] **T7. Log result below**, then open Option B planning.
+- [x] **T6. Test run — CLOSED, first fully clean end-to-end pass.** DONE 2026-07-13. Execution 333: validate ✅ → export-web ✅ → Slack approval (`#builds`, JK6 clicked Build Android) ✅ → Android export ✅ → Notion tracker updated (`Status: Done`) ✅ → final SITREP posted ✅. Verified independently via Slack read + Notion fetch + GH Actions run status, not just n8n's own "success" label.
+- [x] **T7. Result logged** (§6 below). Option B queue (§7) still needs JK6 input — top-3 Make.com pain scenarios (moot if Make.com is already fully retired per §"Make.com" note above).
 
 ## 4. Known gotchas
 
@@ -66,6 +66,9 @@ Doctrine constraints (do not violate):
 9. **`dispatchAndWait` auto-injects its own `resumeUrl` (camelCase) into every GitHub dispatch**, on top of whatever you put in `inputs`. Don't also pass a manual `resume_url` — GitHub rejects the dispatch with 422 `"Unexpected inputs provided"` if the `workflow_dispatch.inputs` schema doesn't declare exactly what n8n sends. The YAML's declared input must be named `resumeUrl` to match.
 10. **`export-web.yml` never installed Godot export templates** (only the engine) — fixed 2026-07-10. **`export-android.yml` installed templates for the wrong Godot version** (`4.6.3-stable` templates vs `4.6-stable` engine) with a malformed folder name — also fixed. Both now derive the template folder from the same `GODOT_VERSION` as the engine.
 11. **The "Android Approved?" IF node's strict type validation broke on a real `approved: true` value.** The condition (`data.approved` operator `true`) has an unused `rightValue: ""` field that n8n's `typeValidation: "strict"` still tries to coerce to boolean and fails on, even though the boolean-equals-true operator never reads `rightValue`. Fixed by switching to `typeValidation: "loose"` (exactly what n8n's own error message suggested). No retry/resume API is exposed via the n8n MCP server, so a failed execution can't be resumed past this point — a fresh full run (233 → dead, re-run as 234) was required.
+12. **The 2 SITREP Slack nodes had zero credential bound** even after Slack was "wired" — JK6 only attached the credential while editing the "Approve Android Build" node in the UI; it didn't propagate to the other 2 Slack nodes. Also needed `authentication` flipped from `accessToken` to `oAuth2` to match the attached `slackOAuth2Api` credential (the two are paired — n8n picks the credential *type* based on the `authentication` param, not the other way around).
+13. **The Notion Build Tracker page (T5) was created via Claude's own Notion MCP connection — a different integration than the one wired into n8n.** Notion pages are private-by-default to whichever integration created them; a separate integration (like n8n's) gets `"resource could not be found"` even with valid API credentials, until a human explicitly adds that integration under the page's `···` → Connections menu. Notion's API has no endpoint to grant this — UI-only, by design. Fixed 2026-07-13 (JK6 added the connection).
+14. **`export-android.yml` never actually signed the APK.** `export_presets.cfg` ships with empty `keystore/release*` fields (relies on Godot's `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/_USER/_PASSWORD` env-var fallback), but the workflow never set them → "Could not find release keystore." Fixed 2026-07-13: generated a fresh self-signed release keystore locally (`keytool`, JDK 17), stored as 3 repo secrets (`ANDROID_KEYSTORE_BASE64`/`ANDROID_KEY_ALIAS`/`ANDROID_KEYSTORE_PASSWORD` — JK6 approved pushing these; local plaintext copies deleted immediately after), wired into a new "Set up release keystore" step + env vars on the export step. ⚠️ **This keystore is the only signing key edu-rpg has** — if this ever ships to Play Store, losing it means losing the ability to update the app under the same listing. Currently backed up nowhere but GH Secrets (encrypted, but GitHub-only). Revisit before any real release: back this up to Bitwarden or equivalent.
 
 ## 5. How to operate from Claude Code / terminal
 
@@ -82,7 +85,8 @@ n8n-cli execution list --workflow=uV7W7WikcbY6gQ7X
 | Date | Build ID | Result | Notes |
 |---|---|---|---|
 | 2026-07-10 | (smoke, no orchestrator) | ✅ success | `validate-content.yml` dispatched directly via GitHub API on `master` (run 29123965127). Validators passed; resume callback correctly skipped (no `resume_url`). Proves the dispatch path end-to-end minus n8n credentials. |
-| — | — | — | First full orchestrator run pending T3–T5 (credentials, JK6). |
+| 2026-07-10~13 | executions 227, 228, 229, 230, 233, 242 | ❌ each hit exactly one new bug, then dead-ended | See §4 gotchas #8-#14 for the full bug list found+fixed across these runs (n8n `inputs` JSON encoding, `resumeUrl` naming, missing/mismatched Godot templates, IF-node type validation, missing SITREP credentials, Notion cross-integration permission, missing Android signing keystore). No n8n retry/resume-from-failure API exists via MCP, so every bug required a fresh full run to re-test. |
+| 2026-07-13 | build-20260712-211116 (n8n exec 333) | ✅ **FULL SUCCESS — first fully clean end-to-end run** | validate ✅ → export-web ✅ → Slack approval (JK6 clicked Build Android) ✅ → Android export ✅ → Notion `Status: Done` ✅ → final SITREP posted ✅. Verified via Slack read, Notion fetch, and GH Actions run status — not just n8n's own execution label. |
 
 ## 7. Option B queue (fill before starting)
 
