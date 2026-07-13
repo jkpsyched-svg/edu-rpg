@@ -4,13 +4,30 @@
 
 ---
 
+## 0. Tests first (pre-build gate — added 2026-07-12, OPORD-044)
+
+**Run this before every build/commit:**
+
+```powershell
+pwsh C:\AI_WORK\edu-rpg\tools\run_tests.ps1
+```
+
+- Runs the pre-existing `tests\Smoke.tscn` boot-check suite AND the GUT adversarial suite (`tests\adversarial\*.gd`) in one command, headless.
+- **Smoke test failing = hard gate failure** (exit code 1) — do not proceed.
+- **Adversarial suite failures are informational, not an auto-fail** — check `tests\failures\failure_ledger.json` for the current known-findings list before treating a failing adversarial test as new. New, unlisted failures should be triaged before merging.
+- GUT (v9.6.1, Godot-4.6.x-compatible) lives at `addons\gut\` — free tool, no paid SaaS, no JK6 DCR needed for updates.
+- Adversarial test-writing rulebook (attack categories + fixed goal statement "break it, don't optimize it") = `tests\Chaos_Rules.md`. Cite a category number in any new adversarial test's header comment.
+- Fix-gate rule: only P1 findings (crash or save-data loss) get an immediate guard-clause patch in game code. Everything else stays in the ledger for a JK6 gate — do not "improve" game logic beyond that during a QA pass.
+
+---
+
 ## 1. Project
 
 | Item | Value |
 |------|--------|
 | **Root** | `C:\AI_WORK\edu-rpg` |
 | **Engine** | Godot 4.6.3 |
-| **Godot exe** | `C:\AI_WORK\KidOS\skillpilot-kids-playlab\godot\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe` |
+| **Godot exe** | `C:\AI_WORK\_ARCHIVE_2026-07\KidOS\skillpilot-kids-playlab\godot\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe` (path corrected 2026-07-12 — moved under `_ARCHIVE_2026-07\` by the 2026-07-09 root reorg; verify with `run_tests.ps1` if it moves again) |
 | **Branch** | `master` (local git, not remote-required) |
 | **Latest commit** | `032f415` — character builds (3D silhouettes + stats) |
 
@@ -52,8 +69,11 @@
 ```powershell
 cd C:\AI_WORK\edu-rpg
 
-# Smoke test
-& "C:\AI_WORK\KidOS\skillpilot-kids-playlab\godot\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe" --headless --path C:\AI_WORK\edu-rpg res://tests/Smoke.tscn
+# Tests first (Smoke + adversarial suite, one command — see section 0 above)
+pwsh C:\AI_WORK\edu-rpg\tools\run_tests.ps1
+
+# Smoke test only
+& "C:\AI_WORK\_ARCHIVE_2026-07\KidOS\skillpilot-kids-playlab\godot\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe" --headless --path C:\AI_WORK\edu-rpg res://tests/Smoke.tscn
 
 # Web play (must run from edu-rpg folder)
 npm run export-web

@@ -92,5 +92,14 @@ func to_save_dict() -> Dictionary:
 	}
 
 func from_save_dict(data: Dictionary) -> void:
-	active_quests = data.get("active", {"harbor_dock": true}).duplicate()
-	completed_quests = data.get("completed", {}).duplicate()
+	# P1 guard clause (2026-07-12, OPORD-044 adversarial QA): a corrupted save file
+	# can carry a wrong-typed value for "active"/"completed" (e.g. an Array where a
+	# Dictionary is expected). Assigning the wrong type into these statically-typed
+	# Dictionary fields raises mid-function, leaving quest state half-restored.
+	active_quests = _safe_dict(data.get("active", {"harbor_dock": true}))
+	completed_quests = _safe_dict(data.get("completed", {}))
+
+func _safe_dict(value) -> Dictionary:
+	if typeof(value) == TYPE_DICTIONARY:
+		return (value as Dictionary).duplicate()
+	return {}

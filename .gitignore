@@ -10,3 +10,4 @@ node_modules/
 assets/kaykit/KayKit-*/
 audio/tts/**/*.wav
 .toolchain/
+.superpowers/

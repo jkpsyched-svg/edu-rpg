@@ -56,10 +56,20 @@ func to_save_dict() -> Dictionary:
 	}
 
 func from_save_dict(data: Dictionary) -> void:
+	# P1 guard clause (2026-07-12, OPORD-044 adversarial QA): a malformed/corrupted
+	# save file can carry a wrong-typed value for these fields (e.g. a String where
+	# a Dictionary is expected). Without a type check, .duplicate() on the wrong
+	# type raises mid-function, leaving GameState half-restored. Default safely
+	# instead of crashing partway through the restore.
 	age_band = LessonGate.age_band_from_string(str(data.get("age_band", "foundations")))
 	stars = int(data.get("stars", 0))
-	world_unlocks = data.get("world_unlocks", {}).duplicate()
-	completed_gates = data.get("completed_gates", {}).duplicate()
-	mastery = data.get("mastery", {}).duplicate()
+	world_unlocks = _safe_dict(data.get("world_unlocks", {}))
+	completed_gates = _safe_dict(data.get("completed_gates", {}))
+	mastery = _safe_dict(data.get("mastery", {}))
 	current_region = str(data.get("current_region", "sunlit_harbor"))
 	player_name = str(data.get("player_name", "Explorer"))
+
+func _safe_dict(value) -> Dictionary:
+	if typeof(value) == TYPE_DICTIONARY:
+		return (value as Dictionary).duplicate()
+	return {}
