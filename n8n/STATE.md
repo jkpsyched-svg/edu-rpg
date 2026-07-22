@@ -1,10 +1,10 @@
 # STATE.md — edu-rpg Build Orchestrator (Option A)
 > 4-SHP source of truth. Update this file after every meaningful action, on any surface (Chat / Code / Cowork / Design).
 
-**Last updated:** 2026-07-13 (Claude Code session — **T1-T7 ALL CLOSED, orchestrator fully operational**)
-**Phase:** Option A — COMPLETE. Build & Ops orchestrator live, credentialed, and proven end-to-end.
+**Last updated:** 2026-07-22 (Claude Code session — **Hostinger migration in progress**)
+**Phase:** Option A — proven complete on n8n Cloud (T1-T7, execution 333). Now migrating to self-hosted n8n on Hostinger (`srv1772727.hstgr.cloud`) for consistency with the rest of JKRLZ's automation, which has already moved off n8n Cloud. See §8 below.
 **Make.com:** confirmed retired for new orchestration as of 2026-07-05 (Notion page "Make.com Automation Hub" marked historical-only: *"New JKDailyMana / SPRINT-001 orchestration should be re-specified as an n8n workflow"*). No conflict with this build — n8n is the only automation tool touching edu-rpg.
-**Next phase gate:** Option B (migrate top-3 Make.com pain scenarios, if any remain live outside this project) — needs JK6 input on §7 queue, otherwise this workflow needs no further work to be considered done.
+**Next phase gate:** Close out Hostinger migration (§8 TODO) → cut over → decide fate of the old Cloud workflow. Option B (migrate top-3 Make.com pain scenarios) still needs JK6 input on §7 queue if applicable.
 
 ---
 
@@ -94,3 +94,24 @@ Top-3 Make.com scenarios by pain (breakage / cost / manual babysitting):
 1. _(TBD — 형님 to list)_
 2. _(TBD)_
 3. _(TBD)_
+
+## 8. Hostinger migration (in progress, 2026-07-22)
+
+**Why:** company-wide automation already moved off n8n Cloud onto a self-hosted instance on Hostinger VPS (`srv1772727.hstgr.cloud`) for consistency/cost. edu-rpg's orchestrator was still on Cloud — this migrates it to match.
+
+| Asset | Status | Location |
+|---|---|---|
+| New workflow `edu-rpg Build Orchestrator` | ✅ CREATED via `create_workflow_from_code`, 11 nodes, `validate_workflow` passed pre-submit, **inactive**, `triggerCount: 0` | https://srv1772727.hstgr.cloud/workflow/v6kFQXzSpVkdzunr |
+| Slack credential | ✅ Auto-bound to existing instance credential "Slack account" (`slackApi`/`accessToken` — this instance uses access-token auth, not OAuth2 like Cloud did) | reused, no action needed |
+| Notion credential | ✅ Auto-bound to existing instance credential "Notion account" | credential reused, but **page connection is separate** — see TODO below |
+| GitHub credential | ❌ Does NOT exist on this instance yet | needs creation |
+| Old Cloud workflow `uV7W7WikcbY6gQ7X` | Untouched, still active-capable | https://jkpsyched.app.n8n.cloud/workflow/uV7W7WikcbY6gQ7X — recommend: leave inactive as fallback until Hostinger version passes its own full test run, same pattern as "Content Staging Loop"/"Gen Lane E2E Test" migrations |
+
+**All 14 gotchas from §4 carried over verified** (JSON.stringify inputs, `resumeUrl` naming match, loose IF-node type validation, correct Slack auth/credential-type pairing, Godot template version consistency, Android signing wiring) — confirmed via `get_workflow_details` node-by-node diff against the Cloud build. Nothing was lost in the port.
+
+**TODO before first Hostinger test run** (a sticky note in the workflow itself also lists these):
+- [ ] **Create a GitHub credential** on the Hostinger instance (classic PAT, `repo`+`workflow` scopes — same scopes as the Cloud one). No create-credential API exists via the n8n MCP server; this is a UI-only step, same constraint as T3 was on Cloud. Needs JK6 in the n8n UI (Settings → Credentials → New → GitHub).
+- [ ] **Grant this instance's Notion integration access** to the Build Tracker page (`···` → Connections on https://app.notion.com/p/3996be56ac0081c1a76df6b75ebc19f8). Same class of issue as gotcha #13 — Notion connections are per-integration and don't transfer even for the same page, and there's no API for it.
+- [ ] **Confirm `#builds` Slack channel is reachable** by this instance's Slack credential (should be, since Slack auth is instance-wide, but not yet verified live).
+- [ ] Once the above 3 are done: run one full test execution, verify independently (GH Actions run status + Slack message content + Notion page state — same T6 standard as Cloud), then log the result in §6.
+- [ ] Decide cutover: deactivate/archive the Cloud workflow once Hostinger passes, update this doc's canonical Workflow ID.
